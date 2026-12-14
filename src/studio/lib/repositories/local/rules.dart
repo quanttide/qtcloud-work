@@ -62,11 +62,11 @@ import 'package:qtcloud_work_studio/quanttide_work.dart';
   return (results, items.where((i) => !i.machine).toList());
 }
 
-/// 探活：命令行那条路是 GET `<网关>/health`。
+/// 探活：命令行那条路是 GET `<网关>/healthz`。
 Outcome healthOf(String base) {
-  final result = httpGet('$base/health');
+  final result = httpGet('$base/healthz');
   if (!result.ok) {
-    return Outcome.failed(['请求 $base/health 失败：${result.body}']);
+    return Outcome.failed(['请求 $base/healthz 失败：${result.body}']);
   }
   return Outcome(true, lines: result.body.split('\n'));
 }
