@@ -9,6 +9,7 @@ qtcloud-work/
 ├── .github/workflows/    # release-cli / release-studio：tag 触发的发布
 └── src/
     ├── cli/              # 命令行工具（Rust）：provider API 的 AI/脚本入口
+    ├── provider/         # 服务端（Go）：工作区 API，文件存储
     └── studio/           # 工作台（Flutter Web）：知识工作云的图形界面入口
 ```
 
