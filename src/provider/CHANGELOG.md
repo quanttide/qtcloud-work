@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.0-beta.1] - 2026-12-18
+
+### Changed
+
+- 将 `0.1.0-alpha.2` 提升为 `0.1.0-beta.1`：工作区接口去掉工作台层级，提供 `/workspaces`、`/workspaces/{workspace}`、`/workspaces/{workspace}/categories` 与 `/workspaces/{workspace}/categories/{category}/artifacts/{artifact}`；共享令牌鉴权与只登记自身工作区的 `metadata.json` 纳入 beta 基线
+
 ## [0.1.0-alpha.2] - 2026-12-18
 
 ### Changed
