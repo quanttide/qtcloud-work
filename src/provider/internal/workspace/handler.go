@@ -45,12 +45,12 @@ type Workspace struct {
 
 // Handler 是工作区端点的 HTTP 处理器。
 type Handler struct {
-	st  *store.FileStore
+	st  store.Store
 	now func() time.Time
 }
 
 // NewHandler 构造处理器。
-func NewHandler(st *store.FileStore) *Handler {
+func NewHandler(st store.Store) *Handler {
 	return &Handler{st: st, now: time.Now}
 }
 

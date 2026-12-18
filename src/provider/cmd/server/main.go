@@ -1,29 +1,43 @@
-// qtcloud-work provider：量潮知识工作云服务端（工作区 API 起步）。
+// qtcloud-work provider：量潮知识工作云服务端（工作区 API）。
 //
-// 只依赖标准库与文件存储：QTCLOUD_WORK_PROVIDER_DATA 指定数据根目录，
-// 工作区对象落在 workbenches/<工作台>/workspaces/<工作区>.json。
+// 存储驱动：
+//   - file（默认）：QTCLOUD_WORK_STORE_PATH 指定本地目录
+//   - oss：QTCLOUD_WORK_STORE_PATH 指定桶名，凭据走 QTCLOUD_WORK_OSS_*
+//
+// 工作区对象键：workbenches/<工作台>/workspaces/<工作区>.json。
 package main
 
 import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/quanttide/qtcloud-work-provider/internal/store"
 	"github.com/quanttide/qtcloud-work-provider/internal/workspace"
 )
 
-func main() {
-	addr := os.Getenv("LISTEN_ADDR")
-	if addr == "" {
-		addr = ":8080"
+func env(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
 	}
-	dataDir := os.Getenv("QTCLOUD_WORK_PROVIDER_DATA")
-	if dataDir == "" {
-		dataDir = "data"
-	}
+	return fallback
+}
 
-	st, err := store.NewFile(dataDir)
+func main() {
+	addr := env("LISTEN_ADDR", ":8080")
+	driver := env("QTCLOUD_WORK_STORE_DRIVER", "file")
+	path := os.Getenv("QTCLOUD_WORK_STORE_PATH")
+	if path == "" && strings.EqualFold(driver, "file") {
+		path = "data"
+	}
+	st, err := store.New(store.Config{
+		Driver:          driver,
+		Path:            path,
+		Endpoint:        env("QTCLOUD_WORK_OSS_ENDPOINT", "oss-cn-hangzhou.aliyuncs.com"),
+		AccessKeyID:     os.Getenv("QTCLOUD_WORK_OSS_ACCESS_KEY_ID"),
+		AccessKeySecret: os.Getenv("QTCLOUD_WORK_OSS_ACCESS_KEY_SECRET"),
+	})
 	if err != nil {
 		log.Fatalf("store: %v", err)
 	}
@@ -32,11 +46,11 @@ func main() {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"status":"ok","driver":"file"}` + "\n"))
+		_, _ = w.Write([]byte(`{"status":"ok","driver":"` + driver + `"}` + "\n"))
 	})
 	workspace.NewHandler(st).Register(mux)
 
-	log.Printf("qtcloud-work-provider starting on %s (data=%s)", addr, dataDir)
+	log.Printf("qtcloud-work-provider starting on %s (store driver=%s path=%s)", addr, driver, path)
 	if err := http.ListenAndServe(addr, mux); err != nil {
 		log.Fatal(err)
 	}

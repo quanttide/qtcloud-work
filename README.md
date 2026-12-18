@@ -6,10 +6,11 @@
 
 ```
 qtcloud-work/
-├── .github/workflows/    # release-cli / release-studio：tag 触发的发布
+├── .github/workflows/    # release-cli / release-studio / deploy-provider：tag 触发的发布与部署
+├── manifests/terraform/  # provider 的基础设施（FC + OSS 桶）
 └── src/
     ├── cli/              # 命令行工具（Rust）：provider API 的 AI/脚本入口
-    ├── provider/         # 服务端（Go）：工作区 API，文件存储
+    ├── provider/         # 服务端（Go）：工作区 API，file / oss 双存储驱动
     └── studio/           # 工作台（Flutter Web）：知识工作云的图形界面入口
 ```
 
@@ -25,6 +26,12 @@ git tag cli/v0.1.0 && git push origin cli/v0.1.0
 
 ```bash
 git tag studio/v0.1.0 && git push origin studio/v0.1.0
+```
+
+服务端以 `provider/vX.Y.Z` 标签触发发布：先跑 go vet/test，再构建镜像推 ACR，最后 terraform apply 到阿里云 FC（桶 `qtcloud-work-provider`）。
+
+```bash
+git tag provider/v0.1.0 && git push origin provider/v0.1.0
 ```
 
 ## 许可

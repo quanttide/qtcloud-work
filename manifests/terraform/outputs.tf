@@ -1,0 +1,9 @@
+output "provider_bucket" {
+  description = "provider 的持久化桶（store 驱动 oss 的桶名）"
+  value       = alicloud_oss_bucket.provider.bucket
+}
+
+output "fc_http_url" {
+  description = "provider 的 FC HTTP 触发器公网地址（系统级 API 网关接入前的直连入口）"
+  value       = module.provider.http_url != "" ? module.provider.http_url : "尚未创建"
+}
