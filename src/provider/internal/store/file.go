@@ -6,10 +6,12 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 )
 
 // FileStore 把对象键映射到根目录下的相对路径。
 type FileStore struct {
+	mu   sync.RWMutex
 	root string
 }
 
@@ -35,6 +37,8 @@ func (s *FileStore) path(key string) (string, error) {
 
 // Get 读对象正文；键不存在回 ErrNotFound。
 func (s *FileStore) Get(key string) ([]byte, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 	p, err := s.path(key)
 	if err != nil {
 		return nil, err
@@ -51,6 +55,8 @@ func (s *FileStore) Get(key string) ([]byte, error) {
 
 // Put 整份写对象，父目录不存在时创建。
 func (s *FileStore) Put(key string, data []byte) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	p, err := s.path(key)
 	if err != nil {
 		return err
@@ -63,6 +69,8 @@ func (s *FileStore) Put(key string, data []byte) error {
 
 // Delete 删除对象；不存在时幂等返回 nil。
 func (s *FileStore) Delete(key string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	p, err := s.path(key)
 	if err != nil {
 		return err
@@ -75,6 +83,8 @@ func (s *FileStore) Delete(key string) error {
 
 // List 列出前缀下的所有对象键（斜杠分隔、按字典序）。
 func (s *FileStore) List(prefix string) ([]string, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 	p, err := s.path(prefix)
 	if err != nil {
 		return nil, err

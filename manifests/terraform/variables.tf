@@ -49,3 +49,10 @@ variable "oss_access_key_secret" {
   sensitive   = true
   default     = ""
 }
+
+variable "work_token" {
+  description = "工作区接口令牌（QTCLOUD_WORK_TOKEN）；调用方放在 X-Qtcloud-Work-Token 头"
+  type        = string
+  sensitive   = true
+  default     = ""
+}

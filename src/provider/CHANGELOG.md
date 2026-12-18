@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.1.0-alpha.2] - 2026-12-18
+
+### Changed
+
+- 工作区接口去掉工作台层级：路径改为 `/workspaces`、`/workspaces/{workspace}`、`/workspaces/{workspace}/categories/{category}/artifacts[/{artifact}]`
+- 对象键改为 `workspaces/<工作区>.json` 与 `workspaces/<工作区>/categories/<类别>/artifacts/<产物>`；类别由产物目录推导
+- 接口新增 `X-Qtcloud-Work-Token` 共享令牌校验（`QTCLOUD_WORK_TOKEN`），未配置时不挂载工作区路由
+- 删除 `materials` / `workflows` / `worktasks` 子资源列表端点，桶内只保留本 provider 的工作区数据与自己的 `metadata.json`
+
 ## [0.1.0-alpha.1] - 2026-12-18
 
 ### Added

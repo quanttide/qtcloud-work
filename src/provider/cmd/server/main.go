@@ -4,7 +4,11 @@
 //   - file（默认）：QTCLOUD_WORK_STORE_PATH 指定本地目录
 //   - oss：QTCLOUD_WORK_STORE_PATH 指定桶名，凭据走 QTCLOUD_WORK_OSS_*
 //
-// 工作区对象键：workbenches/<工作台>/workspaces/<工作区>.json。
+// 工作区对象键：workspaces/<工作区>.json 与
+// workspaces/<工作区>/categories/<类别>/artifacts/<产物>。
+//
+// 工作区接口须带 X-Qtcloud-Work-Token 头，令牌来自 QTCLOUD_WORK_TOKEN；
+// 未配置令牌时不挂载工作区路由（失败关闭）。
 package main
 
 import (
@@ -48,7 +52,12 @@ func main() {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"status":"ok","driver":"` + driver + `"}` + "\n"))
 	})
-	workspace.NewHandler(st).Register(mux)
+	token := os.Getenv("QTCLOUD_WORK_TOKEN")
+	if token != "" {
+		workspace.NewHandler(st, token).Register(mux)
+	} else {
+		log.Printf("qtcloud-work-provider: QTCLOUD_WORK_TOKEN 未配置，工作区接口未启用")
+	}
 
 	log.Printf("qtcloud-work-provider starting on %s (store driver=%s path=%s)", addr, driver, path)
 	if err := http.ListenAndServe(addr, mux); err != nil {
