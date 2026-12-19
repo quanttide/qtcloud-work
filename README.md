@@ -6,10 +6,11 @@
 
 ```
 qtcloud-work/
-├── .github/workflows/    # release-cli / release-studio / deploy-provider：tag 触发的发布与部署
-├── manifests/terraform/  # provider 的基础设施（FC + OSS 桶）
+├── .github/workflows/    # release-cli / release-studio / deploy-provider / deploy-lite：tag 触发的发布与部署
+├── manifests/terraform/  # provider（FC + 桶）与 lite（桶 + CDN + DNS）的基础设施
 └── src/
     ├── cli/              # 命令行工具（Rust）：provider API 的 AI/脚本入口
+    ├── lite/             # 只读展示站（Vite + React）：办公云的系统构成
     ├── provider/         # 服务端（Go）：工作区 API，file / oss 双存储驱动
     └── studio/           # 工作台（Flutter Web）：办公云的图形界面入口
 ```
@@ -32,6 +33,12 @@ git tag studio/v0.1.0 && git push origin studio/v0.1.0
 
 ```bash
 git tag provider/v0.1.0 && git push origin provider/v0.1.0
+```
+
+只读展示站以 `lite/vX.Y.Z` 标签触发部署：构建 Vite 静态站，上传 OSS 桶 `qtcloud-work-lite` 并刷新 CDN `lite.work.cloud.quanttide.com`。
+
+```bash
+git tag lite/v0.1.0 && git push origin lite/v0.1.0
 ```
 
 ## 许可

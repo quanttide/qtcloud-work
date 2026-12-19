@@ -1,0 +1,123 @@
+:root {
+  --ink: #1f2328;
+  --ink-soft: #59636e;
+  --line: #d8dee4;
+  --bg: #f6f8fa;
+  --card: #ffffff;
+  --accent: #0969da;
+  font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+}
+
+/* 这一页只有一张图：容器不留标题与页脚的位置 */
+.page {
+  padding: 0.5rem;
+}
+
+.canvas {
+  margin: 0;
+}
+
+.canvasScroll {
+  overflow-x: auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  padding: 0.35rem;
+}
+
+.canvas svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* 最小宽度由图的实际宽度给（App.tsx 的 minWidth）：
+     窄屏不缩小字号，改横向滚动——并列永远一行排开 */
+}
+
+.node {
+  stroke-width: 1;
+}
+
+.node--solid {
+  fill: var(--card);
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.node--accent {
+  fill: var(--card);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.node--dashed {
+  fill: var(--card);
+  stroke: var(--ink-soft);
+  stroke-dasharray: 4 3;
+}
+
+.nodeName {
+  font-size: 16px;
+  font-weight: 650;
+  fill: var(--ink);
+}
+
+/* 括号真名 */
+.nodeEn {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  fill: var(--ink-soft);
+}
+
+/* 一句通俗解释 */
+.nodeDetail {
+  font-size: 11.5px;
+  fill: var(--ink-soft);
+}
+
+.bandLabel {
+  font-size: 12px;
+  fill: var(--ink-soft);
+  letter-spacing: 0.12em;
+}
+
+/* 图标题画在 SVG 里，页面上不另加文字 */
+.diagramTitle {
+  font-size: 17px;
+  font-weight: 700;
+  fill: var(--ink);
+  letter-spacing: 0.04em;
+}
+
+.canvas + .canvas {
+  margin-top: 0.6rem;
+}
+
+/* 客户端分区：虚线框 + 组名 */
+.groupBox {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+  stroke-dasharray: 6 4;
+  opacity: 0.75;
+}
+
+.groupLabel {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--ink-soft);
+  letter-spacing: 0.04em;
+}
