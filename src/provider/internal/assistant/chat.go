@@ -106,8 +106,8 @@ func (h *Handler) RegisterChat(mux *http.ServeMux) {
 	sub.HandleFunc("GET /chat/{conversationId}/workspace/changes", h.chatGetWorkspaceChanges)
 	sub.HandleFunc("POST /chat/{conversationId}/workspace/apply", h.chatApplyWorkspaceChanges)
 
-	mux.Handle("/chat", h.requireToken(sub))
-	mux.Handle("/chat/", h.requireToken(sub))
+	mux.Handle("/chat", h.authn.Require(sub))
+	mux.Handle("/chat/", h.authn.Require(sub))
 }
 
 func (h *Handler) loadConversation(conversationID string) (*conversationRecord, int, string, string) {

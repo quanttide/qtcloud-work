@@ -14,7 +14,6 @@ package assistant
 
 import (
 	"context"
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -27,6 +26,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/quanttide/qtcloud-work-provider/internal/auth"
 	"github.com/quanttide/qtcloud-work-provider/internal/pi"
 	"github.com/quanttide/qtcloud-work-provider/internal/store"
 	"github.com/quanttide/qtcloud-work-provider/internal/workcontext"
@@ -35,7 +35,6 @@ import (
 const (
 	maxMessageBytes  = 1 << 20
 	maxArtifactBytes = 16 << 20
-	tokenHeader      = "X-Qtcloud-Work-Token"
 	sessionPrefix    = "assistant/sessions/"
 )
 
@@ -77,7 +76,7 @@ type workspaceRecord struct {
 type Handler struct {
 	st    store.Store
 	pi    *pi.Client
-	token string
+	authn *auth.Authenticator
 	now   func() time.Time
 
 	idMu   sync.Mutex
@@ -85,8 +84,8 @@ type Handler struct {
 }
 
 // NewHandler 构造处理器。
-func NewHandler(st store.Store, piClient *pi.Client, token string) *Handler {
-	return &Handler{st: st, pi: piClient, token: token, now: time.Now}
+func NewHandler(st store.Store, piClient *pi.Client, authn *auth.Authenticator) *Handler {
+	return &Handler{st: st, pi: piClient, authn: authn, now: time.Now}
 }
 
 // Register 挂载会话消息、会话删除与工作区变更/写回路由。
@@ -97,19 +96,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	sub.HandleFunc("GET /assistant/sessions/{sessionId}/workspace/changes", h.getWorkspaceChanges)
 	sub.HandleFunc("POST /assistant/sessions/{sessionId}/workspace/apply", h.applyWorkspaceChanges)
 
-	mux.Handle("/assistant/", h.requireToken(sub))
-}
-
-func (h *Handler) requireToken(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		got := r.Header.Get(tokenHeader)
-		want := h.token
-		if want == "" || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
-			writeError(w, http.StatusForbidden, "forbidden", "工作区接口令牌无效")
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
+	mux.Handle("/assistant/", h.authn.Require(sub))
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/quanttide/qtcloud-work-provider/internal/auth"
 	"github.com/quanttide/qtcloud-work-provider/internal/store"
 )
 
@@ -22,7 +23,7 @@ func newMux(t *testing.T) (*http.ServeMux, *store.FileStore) {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
-	NewHandler(st, testToken).Register(mux)
+	NewHandler(st, testAuth(t)).Register(mux)
 	return mux, st
 }
 
@@ -51,15 +52,15 @@ func TestTokenRequired(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/workspaces", nil)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusForbidden {
-		t.Fatalf("无令牌 = %d, want 403", rec.Code)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("无令牌 = %d, want 401", rec.Code)
 	}
 	req = httptest.NewRequest(http.MethodGet, "/workspaces", nil)
 	req.Header.Set("X-Qtcloud-Work-Token", "wrong")
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusForbidden {
-		t.Fatalf("错误令牌 = %d, want 403", rec.Code)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("错误令牌 = %d, want 401", rec.Code)
 	}
 	req = httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	rec = httptest.NewRecorder()
@@ -214,4 +215,13 @@ func TestCategoriesAndArtifacts(t *testing.T) {
 	if rec := do(mux, http.MethodGet, "/workspaces/hermes/categories/journal/artifacts", ""); rec.Code != http.StatusNotFound {
 		t.Fatalf("删后列产物 = %d", rec.Code)
 	}
+}
+
+func testAuth(t *testing.T) *auth.Authenticator {
+	t.Helper()
+	a, err := auth.New(auth.Config{LegacyToken: testToken})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a
 }

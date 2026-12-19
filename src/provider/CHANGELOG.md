@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.1.2-alpha.5] - 2026-12-19
+
+### Changed
+
+- 鉴权从静态共享密钥改为身份云服务 JWT：新增 `internal/auth`，用 `quanttide-auth-toolkit` 的 `tokenverify` 验签（JWKS 或静态 PEM），校验 `iss`（默认 `https://api.quanttide.com/qtcloud-auth`）、`aud`（默认 `qtcloud-work`）与 scope（默认 `work:provider`）；凭据缺失或无效回 `401`（此前一律 `403`），scope 不足回 `403`
+- `X-Qtcloud-Work-Token` 降为过渡方案：未配置身份云公钥时仍接受，配置后不再使用；新增 `QTCLOUD_WORK_AUTH_JWKS_URL`、`QTCLOUD_WORK_AUTH_ISSUER` / `_AUDIENCE` / `_SCOPE`
+- `go.mod` 抬到 `1.26.4` 并引入 `quanttide-auth-toolkit/packages/go v0.1.2`
+
 ## [0.1.2-alpha.4] - 2026-12-19
 
 ### Changed

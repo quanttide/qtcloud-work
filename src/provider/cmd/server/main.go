@@ -9,8 +9,9 @@
 // 对话对象键：chat/<对话>.json 与 chat/<对话>/messages/<消息>.json；
 // 对话会话状态键：assistant/sessions/<会话>.json。
 //
-// 工作区、assistant 与 chat 接口须带 X-Qtcloud-Work-Token 头，令牌来自 QTCLOUD_WORK_TOKEN；
-// 未配置令牌时不挂载这些路由（失败关闭）。assistant 与 chat 接口需要 QTCLOUD_PI_BASE_URL
+// 工作区、assistant 与 chat 接口须带 Authorization: Bearer <qtcloud-auth 服务 JWT>，
+// 校验配置见 internal/auth（QTCLOUD_WORK_AUTH_*）；QTCLOUD_WORK_TOKEN 是过渡期的静态令牌。
+// 两套凭据都未配置时不挂载这些路由（失败关闭）。assistant 与 chat 接口需要 QTCLOUD_PI_BASE_URL
 // 指向 qtcloud-pi，未配置时只挂载工作区接口。
 package main
 
@@ -23,6 +24,7 @@ import (
 	"time"
 
 	"github.com/quanttide/qtcloud-work-provider/internal/assistant"
+	"github.com/quanttide/qtcloud-work-provider/internal/auth"
 	"github.com/quanttide/qtcloud-work-provider/internal/pi"
 	"github.com/quanttide/qtcloud-work-provider/internal/store"
 	"github.com/quanttide/qtcloud-work-provider/internal/workspace"
@@ -71,23 +73,34 @@ func main() {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"status":"ok","driver":"` + driver + `"}` + "\n"))
 	})
-	token := os.Getenv("QTCLOUD_WORK_TOKEN")
-	if token != "" {
-		workspace.NewHandler(st, token).Register(mux)
+	authn, err := auth.New(auth.Config{
+		JWKSURL:          os.Getenv("QTCLOUD_WORK_AUTH_JWKS_URL"),
+		PublicKeyPEM:     os.Getenv("QTCLOUD_WORK_AUTH_PUBLIC_KEY"),
+		PublicKeyPEMFile: os.Getenv("QTCLOUD_WORK_AUTH_PUBLIC_KEY_FILE"),
+		ServiceIssuer:    os.Getenv("QTCLOUD_WORK_AUTH_ISSUER"),
+		ServiceAudience:  os.Getenv("QTCLOUD_WORK_AUTH_AUDIENCE"),
+		ServiceScope:     os.Getenv("QTCLOUD_WORK_AUTH_SCOPE"),
+		LegacyToken:      os.Getenv("QTCLOUD_WORK_TOKEN"),
+	})
+	if err != nil {
+		log.Fatalf("auth: %v", err)
+	}
+	if authn != nil {
+		workspace.NewHandler(st, authn).Register(mux)
 		piClient := pi.NewClient(pi.Config{
 			BaseURL:        env("QTCLOUD_PI_BASE_URL", ""),
 			CreateTimeout:  envDuration("QTCLOUD_PI_CREATE_TIMEOUT_SECONDS", 180*time.Second),
 			RequestTimeout: envDuration("QTCLOUD_PI_REQUEST_TIMEOUT_SECONDS", 30*time.Second),
 		})
 		if piClient != nil {
-			h := assistant.NewHandler(st, piClient, token)
+			h := assistant.NewHandler(st, piClient, authn)
 			h.Register(mux)
 			h.RegisterChat(mux)
 		} else {
 			log.Printf("qtcloud-work-provider: QTCLOUD_PI_BASE_URL 未配置，assistant 与 chat 接口未启用")
 		}
 	} else {
-		log.Printf("qtcloud-work-provider: QTCLOUD_WORK_TOKEN 未配置，工作区、assistant 与 chat 接口未启用")
+		log.Printf("qtcloud-work-provider: 未配置 QTCLOUD_WORK_AUTH_* 或 QTCLOUD_WORK_TOKEN，工作区、assistant 与 chat 接口未启用")
 	}
 
 	log.Printf("qtcloud-work-provider starting on %s (store driver=%s path=%s)", addr, driver, path)

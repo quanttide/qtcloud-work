@@ -51,10 +51,16 @@ variable "oss_access_key_secret" {
 }
 
 variable "work_token" {
-  description = "工作区接口令牌（QTCLOUD_WORK_TOKEN）；调用方放在 X-Qtcloud-Work-Token 头"
+  description = "已弃用：工作区接口静态令牌（QTCLOUD_WORK_TOKEN）；调用方放在 X-Qtcloud-Work-Token 头"
   type        = string
   sensitive   = true
   default     = ""
+}
+
+variable "auth_jwks_url" {
+  description = "身份云 JWKS 地址（QTCLOUD_WORK_AUTH_JWKS_URL），用于验服务 JWT；留空只认过渡令牌"
+  type        = string
+  default     = "https://api.quanttide.com/qtcloud-auth/jwks"
 }
 
 variable "fc_timeout" {

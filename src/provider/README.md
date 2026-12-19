@@ -9,7 +9,7 @@
 LISTEN_ADDR=:8080 \
 QTCLOUD_WORK_STORE_DRIVER=file \
 QTCLOUD_WORK_STORE_PATH=data \
-QTCLOUD_WORK_TOKEN=dev-work-token \
+QTCLOUD_WORK_AUTH_JWKS_URL=https://api.quanttide.com/qtcloud-auth/jwks \
 QTCLOUD_PI_BASE_URL=https://<qtcloud-pi-fc-intranet-url> \
 go run ./cmd/server
 
@@ -20,7 +20,7 @@ QTCLOUD_WORK_STORE_PATH=qtcloud-work-provider \
 QTCLOUD_WORK_OSS_ENDPOINT=oss-cn-hangzhou.aliyuncs.com \
 QTCLOUD_WORK_OSS_ACCESS_KEY_ID=... \
 QTCLOUD_WORK_OSS_ACCESS_KEY_SECRET=... \
-QTCLOUD_WORK_TOKEN=... \
+QTCLOUD_WORK_AUTH_JWKS_URL=https://api.quanttide.com/qtcloud-auth/jwks \
 QTCLOUD_PI_BASE_URL=... \
 go run ./cmd/server
 ```
@@ -32,14 +32,16 @@ go run ./cmd/server
 | `QTCLOUD_WORK_STORE_PATH` | `data`（file）/ 必填（oss） | file 驱动是本地目录，oss 驱动是桶名 |
 | `QTCLOUD_WORK_OSS_ENDPOINT` | `oss-cn-hangzhou.aliyuncs.com` | oss 驱动端点 |
 | `QTCLOUD_WORK_OSS_ACCESS_KEY_ID` / `_SECRET` | 无 | oss 驱动凭据 |
-| `QTCLOUD_WORK_TOKEN` | 无 | 工作区、assistant 与 chat 接口令牌，调用方放在 `X-Qtcloud-Work-Token` 头；未配置时不挂载这些路由 |
+| `QTCLOUD_WORK_AUTH_JWKS_URL` | 无 | 身份云 JWKS 地址，用于验服务 JWT；与 `QTCLOUD_WORK_AUTH_PUBLIC_KEY` / `QTCLOUD_WORK_AUTH_PUBLIC_KEY_FILE`（静态 PEM）三选一 |
+| `QTCLOUD_WORK_AUTH_ISSUER` / `QTCLOUD_WORK_AUTH_AUDIENCE` / `QTCLOUD_WORK_AUTH_SCOPE` | `https://api.quanttide.com/qtcloud-auth` / `qtcloud-work` / `work:provider` | 服务令牌的 `iss` / `aud` / 必含 scope |
+| `QTCLOUD_WORK_TOKEN` | 无 | **已弃用**。过渡期静态令牌，调用方放在 `X-Qtcloud-Work-Token` 头；未配任何凭据时不挂载工作区、assistant 与 chat 路由 |
 | `QTCLOUD_PI_BASE_URL` | 无 | qtcloud-pi 服务内网基址（FC 内网 HTTP 触发器）；为空时只挂载工作区接口，assistant 与 chat 接口不启用 |
 | `QTCLOUD_PI_CREATE_TIMEOUT_SECONDS` | `180` | 创建 Agent 超时（秒） |
 | `QTCLOUD_PI_REQUEST_TIMEOUT_SECONDS` | `30` | 普通 Pi 请求超时（秒），SSE 消息不受此限制 |
 
 ## 接口
 
-`/healthz` 公开；其余接口须带 `X-Qtcloud-Work-Token` 头。
+`/healthz` 公开；其余接口须带 `Authorization: Bearer <qtcloud-auth 服务 JWT>`（scope `work:provider`，audience `qtcloud-work`）；过渡期仍接受 `X-Qtcloud-Work-Token`。凭据缺失或无效回 `401`，scope 不足回 `403`。
 
 | 方法 | 路径 | 行为 |
 |:-----|:-----|:-----|
@@ -87,7 +89,7 @@ go run ./cmd/server
 
 - 材料、工作流、工作任务等其余领域对象的端点尚未实现；
 - `Idempotency-Key` 尚未实现；
-- 鉴权目前只有共享令牌 `X-Qtcloud-Work-Token`，未接身份云 JWT；`/chat` 不接租户与角色鉴权，对话不按租户分目录；
+- 鉴权已接身份云服务 JWT（scope `work:provider`）；用户 JWT 与租户/角色仍未接，`/chat` 不按租户分目录；
 - `/chat` 写回产物暂不写 `artifact.put` / `artifact.delete` 审计（审计留 qtcloud provider）。
 
 ## 校验

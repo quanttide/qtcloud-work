@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/quanttide/qtcloud-work-provider/internal/auth"
 	"github.com/quanttide/qtcloud-work-provider/internal/pi"
 	"github.com/quanttide/qtcloud-work-provider/internal/store"
 	"github.com/quanttide/qtcloud-work-provider/internal/workspace"
@@ -120,8 +121,8 @@ func newAssistantEnvWithHandler(t *testing.T) (*http.ServeMux, *store.FileStore,
 	t.Cleanup(piServer.Close)
 
 	mux := http.NewServeMux()
-	workspace.NewHandler(st, testToken).Register(mux)
-	h := NewHandler(st, pi.NewClient(pi.Config{BaseURL: piServer.URL}), testToken)
+	workspace.NewHandler(st, testAuth(t)).Register(mux)
+	h := NewHandler(st, pi.NewClient(pi.Config{BaseURL: piServer.URL}), testAuth(t))
 	h.Register(mux)
 	h.RegisterChat(mux)
 	return mux, st, state, h
@@ -148,13 +149,13 @@ func TestAssistantTokenRequired(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/assistant/sessions/s1/messages", strings.NewReader(`{"message":"hi"}`))
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
-	assertStatus(t, rec, http.StatusForbidden)
+	assertStatus(t, rec, http.StatusUnauthorized)
 
 	req = httptest.NewRequest(http.MethodPost, "/assistant/sessions/s1/messages", strings.NewReader(`{"message":"hi"}`))
 	req.Header.Set("X-Qtcloud-Work-Token", "wrong")
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
-	assertStatus(t, rec, http.StatusForbidden)
+	assertStatus(t, rec, http.StatusUnauthorized)
 }
 
 func TestAssistantWorkspaceFlow(t *testing.T) {
@@ -351,4 +352,13 @@ func TestAssistantWorkspaceAgentExpired(t *testing.T) {
 	if got := readAgentID(); got != "" {
 		t.Fatalf("apply 遇到 Agent 过期后仍保留 agentId=%q", got)
 	}
+}
+
+func testAuth(t *testing.T) *auth.Authenticator {
+	t.Helper()
+	a, err := auth.New(auth.Config{LegacyToken: testToken})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a
 }

@@ -62,16 +62,16 @@ func createChatConversation(t *testing.T, mux *http.ServeMux, body string) Conve
 func TestChatConversationLifecycle(t *testing.T) {
 	mux, st, state, _ := newChatEnv(t)
 
-	// 缺令牌与错令牌都回 403
+	// 缺令牌与错令牌都回 401
 	req := httptest.NewRequest(http.MethodPost, "/chat", strings.NewReader(`{"title":"x"}`))
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
-	assertStatus(t, rec, http.StatusForbidden)
+	assertStatus(t, rec, http.StatusUnauthorized)
 	req = httptest.NewRequest(http.MethodGet, "/chat", nil)
 	req.Header.Set("X-Qtcloud-Work-Token", "wrong")
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
-	assertStatus(t, rec, http.StatusForbidden)
+	assertStatus(t, rec, http.StatusUnauthorized)
 
 	// 标题上限与非法请求体
 	assertChatError(t, do(mux, http.MethodPost, "/chat", `{"title":"`+strings.Repeat("a", 201)+`"}`), http.StatusBadRequest, "invalid_request")

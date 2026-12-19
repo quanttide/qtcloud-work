@@ -1,7 +1,19 @@
 # provider ROADMAP
 
 qtcloud-work provider（`src/provider/`，Go）。当前版本 `0.1.2-alpha.1`：提供工作区与产物接口（`/workspaces`、`/workspaces/{workspace}/categories/{category}/artifacts/{artifact}`），并承接工作区对话能力——组装工作区上下文、把产物同步到 Agent 沙箱、注入资料清单、透传 qtcloud-pi 的 SSE、列出并写回产物变更。
-接口约定与模块见 [provider 说明](README.md)；工作区对话由 qtcloud provider 经共享令牌调用。下一版续 `v0.1.2` 的 alpha 序列（发 `v0.1.2-alpha.2`：0.1.2 正式版尚未发，不另起修订位）把 qtcloud provider 那套对话接口在本服务复刻一份，CLI 与 Lite 可直接调 `/chat*`——修订位只加不改，既有工作区接口与 `/assistant/*` 一律不动。
+接口约定与模块见 [provider 说明](README.md)；工作区对话由 qtcloud provider 以身份云服务 JWT 调用（`scope=work:provider`，旧的共享令牌仅作过渡）。下一版续 `v0.1.2` 的 alpha 序列（发 `v0.1.2-alpha.2`：0.1.2 正式版尚未发，不另起修订位）把 qtcloud provider 那套对话接口在本服务复刻一份，CLI 与 Lite 可直接调 `/chat*`——修订位只加不改，既有工作区接口与 `/assistant/*` 一律不动。
+
+## v0.1.2-alpha.5：鉴权接身份云服务 JWT
+
+服务间凭据统一走身份云：应用层（qtcloud provider）在 qtcloud-auth 登记服务账号，用 `client_credentials` 换取 15 分钟 RS256 服务 JWT，以 `Authorization: Bearer` 调用本服务。本服务本地验签，校验 `iss`、`aud`（`qtcloud-work`）与 scope（`work:provider`），通过后按服务主体处理请求；不再接受原始共享密钥。
+
+| 项 | 对应位置 | 验收 |
+|:---|:---------|:-----|
+| 服务 JWT 验签 | `internal/auth` | JWKS 或静态 PEM 验签成功；`iss` / `aud` / scope 任一不符拒绝；过期回 `401 token_expired` |
+| 工作区、assistant、chat 路由接入 | `internal/workspace`、`internal/assistant` | 三条路由统一走鉴权中间件；无凭据或无效 `401`，scope 不足 `403` |
+| 过渡兼容 | `QTCLOUD_WORK_TOKEN` | 未配身份云公钥时旧 `X-Qtcloud-Work-Token` 仍可用；配置后不再使用 |
+
+不做用户 JWT 与租户：本服务只被应用层调用，租户隔离留在应用层；`/chat` 仍不按租户分目录。
 
 ## v0.1.2：对外提供 qtcloud 同款 /chat API
 
@@ -19,7 +31,7 @@ qtcloud-work provider（`src/provider/`，Go）。当前版本 `0.1.2-alpha.1`�
 
 ### 不做
 
-- 不接租户与身份云（没有 `/tenants`、JWT / PAT，对话不按租户分目录）——鉴权仍只有 `X-Qtcloud-Work-Token`；
+- 不接用户 JWT 与租户（没有 `/tenants`、PAT，对话不按租户分目录）；服务 JWT 已在 `v0.1.2-alpha.5` 接入；
 - 不写 `artifact.put` / `artifact.delete` 审计（审计留 qtcloud provider）；
 - 不删 `/assistant/sessions/*`，不改 pi 调用与工作区上下文渲染；
 - 不动 qtcloud provider 侧的 `/chat*`（并存，不要求它下线对话），也不与它共享对话记录；

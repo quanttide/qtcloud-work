@@ -20,7 +20,6 @@ package workspace
 
 import (
 	"crypto/rand"
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -31,6 +30,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/quanttide/qtcloud-work-provider/internal/auth"
 	"github.com/quanttide/qtcloud-work-provider/internal/store"
 )
 
@@ -39,7 +39,6 @@ const (
 	metadataKey      = "metadata.json"
 	metadataSchema   = "qtcloud.work/1"
 	metadataPathRule = "workspaces/<工作区>/categories/<类别>/artifacts/<产物>"
-	tokenHeader      = "X-Qtcloud-Work-Token"
 )
 
 var slugPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
@@ -84,13 +83,13 @@ type workMetadata struct {
 // Handler 是工作区端点的 HTTP 处理器。
 type Handler struct {
 	st    store.Store
-	token string
+	authn *auth.Authenticator
 	now   func() time.Time
 }
 
 // NewHandler 构造处理器。
-func NewHandler(st store.Store, token string) *Handler {
-	return &Handler{st: st, token: token, now: time.Now}
+func NewHandler(st store.Store, authn *auth.Authenticator) *Handler {
+	return &Handler{st: st, authn: authn, now: time.Now}
 }
 
 // Register 挂载工作区、类别与产物路由。
@@ -107,20 +106,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	sub.HandleFunc("PUT /workspaces/{workspace}/categories/{category}/artifacts/{artifact}", h.putArtifact)
 	sub.HandleFunc("DELETE /workspaces/{workspace}/categories/{category}/artifacts/{artifact}", h.deleteArtifact)
 
-	mux.Handle("/workspaces", h.requireToken(sub))
-	mux.Handle("/workspaces/", h.requireToken(sub))
-}
-
-func (h *Handler) requireToken(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		got := r.Header.Get(tokenHeader)
-		want := h.token
-		if want == "" || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
-			writeError(w, http.StatusForbidden, "forbidden", "工作区接口令牌无效")
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
+	mux.Handle("/workspaces", h.authn.Require(sub))
+	mux.Handle("/workspaces/", h.authn.Require(sub))
 }
 
 func workspaceKey(name string) string {

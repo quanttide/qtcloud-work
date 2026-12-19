@@ -62,6 +62,7 @@ module "provider" {
     QTCLOUD_WORK_OSS_ACCESS_KEY_ID     = var.oss_access_key_id
     QTCLOUD_WORK_OSS_ACCESS_KEY_SECRET = var.oss_access_key_secret
     QTCLOUD_WORK_TOKEN                 = var.work_token
+    QTCLOUD_WORK_AUTH_JWKS_URL         = var.auth_jwks_url
     QTCLOUD_PI_BASE_URL                = var.pi_base_url
   }
 }
