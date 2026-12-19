@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.1.1-alpha.1] - 2026-12-19
+
+### Added
+
+- assistant 会话接口（`X-Qtcloud-Work-Token` 鉴权）：`POST /assistant/sessions/{sessionId}/messages`（可带 `workspace`，同步产物到 Agent 沙箱并注入工作区资料清单，透传 SSE）、`DELETE /assistant/sessions/{sessionId}`、`GET /assistant/sessions/{sessionId}/workspace/changes?workspace=` 与 `POST /assistant/sessions/{sessionId}/workspace/apply`
+- 会话状态落桶 `assistant/sessions/<sessionId>.json`：保存 qtcloud-pi Agent 标识、上下文摘要与工作区同步状态，不保存对话消息历史；Agent 过期（`404`）时重建并重试一次
+- 从 qtcloud-provider 迁入工作区上下文渲染（`internal/workcontext`）与 qtcloud-pi 客户端（`internal/pi`）
+- 新增配置 `QTCLOUD_PI_BASE_URL`、`QTCLOUD_PI_TRAFFIC_TOKEN`、`QTCLOUD_PI_CREATE_TIMEOUT_SECONDS`、`QTCLOUD_PI_REQUEST_TIMEOUT_SECONDS`；未配置 `QTCLOUD_PI_BASE_URL` 时不挂载 assistant 路由
+- terraform 将 FC 挂到 `quanttide-platform` 系统级 VPC（访问 qtcloud-pi 的 PrivateLink 终端节点），函数超时调至 300 秒，部署工作流注入 pi 基址与流量令牌
+
 ## [0.1.0] - 2026-12-18
 
 ### Changed
