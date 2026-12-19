@@ -1,4 +1,4 @@
-//! 量潮知识工作云 CLI —— 入口与发射。
+//! 量潮办公云 CLI —— 入口与发射。
 //!
 //! 这一层只做三件事：clap 定义、定位（工作区根 / 账本 / 工作流目录 / 产物落点）、
 //! 把结果发射出去。参数分派与业务调用下移到 `handlers`；算法都在聚合与服务里，
@@ -14,14 +14,14 @@ use std::path::PathBuf;
 
 pub(crate) use emit::emit;
 
-/// 量潮知识工作云 CLI —— 本地知识工作与知识工作云 API 的辅助入口（主要供 AI 使用）。
+/// 量潮办公云 CLI —— 本地知识工作与办公云 API 的辅助入口（主要供 AI 使用）。
 ///
 /// 本地动作按工作流的定义走：工作区根、账本与产物落点决定动作在哪跑。
 #[derive(Parser)]
 #[command(
     name = "qtcloud-work",
     version,
-    about = "量潮知识工作云 CLI：知识工作与知识工作云服务入口",
+    about = "量潮办公云 CLI：知识工作与办公云服务入口",
     disable_help_subcommand = true,
     disable_help_flag = true
 )]

@@ -1,6 +1,6 @@
 # provider · 工作云服务端
 
-量潮知识工作云的服务端（Go），按《量潮知识工作规范》的领域模型提供工作区 API 与工作区对话能力。当前实现工作区与产物读写、面向 qtcloud-provider 的 assistant 会话接口，以及与 qtcloud-provider 同款的 `/chat*` 对话接口（本服务自存对话与消息历史）；工作区对话能力包括组装工作区上下文、同步产物到 Agent 沙箱、调用 qtcloud-pi 并透传 SSE、列出并写回产物变更。数据落本地文件或 OSS，只依赖标准库与阿里云 OSS SDK。
+量潮办公云的服务端（Go），按《量潮知识工作规范》的领域模型提供工作区 API 与工作区对话能力。当前实现工作区与产物读写、面向 qtcloud-provider 的 assistant 会话接口，以及与 qtcloud-provider 同款的 `/chat*` 对话接口（本服务自存对话与消息历史）；工作区对话能力包括组装工作区上下文、同步产物到 Agent 沙箱、调用 qtcloud-pi 并透传 SSE、列出并写回产物变更。数据落本地文件或 OSS，只依赖标准库与阿里云 OSS SDK。
 
 ## 运行
 

@@ -1,6 +1,6 @@
 # qtcloud-work Studio
 
-量潮知识工作云工作台（Flutter Web）——知识工作云的图形界面入口。
+量潮办公云工作台（Flutter Web）——办公云的图形界面入口。
 
 ## 运行
 

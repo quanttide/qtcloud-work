@@ -1,6 +1,6 @@
 # qtcloud-work
 
-量潮知识工作云——知识工作云服务。
+量潮办公云——办公云服务。
 
 ## 仓库目录
 
@@ -11,7 +11,7 @@ qtcloud-work/
 └── src/
     ├── cli/              # 命令行工具（Rust）：provider API 的 AI/脚本入口
     ├── provider/         # 服务端（Go）：工作区 API，file / oss 双存储驱动
-    └── studio/           # 工作台（Flutter Web）：知识工作云的图形界面入口
+    └── studio/           # 工作台（Flutter Web）：办公云的图形界面入口
 ```
 
 ## 发布
