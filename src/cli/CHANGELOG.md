@@ -4,10 +4,16 @@
 
 ## [Unreleased]
 
+## [0.1.1-beta.2] - 2026-12-19
+
+按易用性评审先落地两项帮助改动，并对齐命令文档。
+
 ### Changed
 
 - `--help` 与 `help` 的动作词说明改成「五个 CRUD 词 + 白名单」，白名单按资源列出（`workspace audit`、`workflow check`、`order next` / `done`、`change apply`、`artifact move`、`auth login` / `logout` / `status`）；`order record` 是工单下的子资源，动作用 `create`。
 - `help` 末尾加术语表：工作区、类别、产物、材料、工作流、工单、封面、流水、判据、闸门。
+- 接口参考按实际命令补齐：`artifact` 六个动作（补 `move`）、`workflow` 四个动作、`message` 的 `--workspace` 可缺省、`help` 分组补类别与登录；用户指南的工作区页补 provider 只读寻址与产物读写，README 与 ROADMAP 同步。
+- 契约测试新增「接口参考覆盖全部子命令」，并钉住导览里的动作词白名单与术语表。
 
 ## [0.1.1-beta.1] - 2026-12-19
 

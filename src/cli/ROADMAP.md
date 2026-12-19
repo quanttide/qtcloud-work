@@ -1,6 +1,6 @@
 # cli ROADMAP
 
-qtcloud-work CLI（`src/cli/`，Rust）。当前版本 `0.1.1-beta.1`：本地文件驱动——读 YAML 与 Markdown、写记录、跑判据，不启服务；`health` / `auth` / `workspace list` / `category list` / `chat` / `message` / `change` / `artifact` 走远端。`v0.1.1` 接上 provider 的 `/chat*` 与产物接口，并把命令面从动词式换代成「资源 + 动作」：一律 `<资源> <动作> [定位]`，动作只用 `list` / `get` / `create` / `update` / `delete` 五个词，非 CRUD 动作只留白名单（清单见 `help` 导览）；`chat` 是单一动作，不做对话 CRUD。`beta.1` 补令牌本地配置、工作区与类别只读列举、跨工作区搬运，并把帮助里的文档路径改到实际目录。远端装载（工作区与产物）排在 `v0.1.2`。命令与字段见[接口参考](docs/api-references/index.md)，位置装载见[开发指南·适配层](docs/dev-guide/adapter.md)。
+qtcloud-work CLI（`src/cli/`，Rust）。当前版本 `0.1.1-beta.2`：本地文件驱动——读 YAML 与 Markdown、写记录、跑判据，不启服务；`health` / `auth` / `workspace list` / `category list` / `chat` / `message` / `change` / `artifact` 走远端。`v0.1.1` 接上 provider 的 `/chat*` 与产物接口，并把命令面从动词式换代成「资源 + 动作」：一律 `<资源> <动作> [定位]`，动作只用 `list` / `get` / `create` / `update` / `delete` 五个词，非 CRUD 动作只留白名单（清单见 `help` 导览）；`chat` 是单一动作，不做对话 CRUD。`beta.1` 补令牌本地配置、工作区与类别只读列举、跨工作区搬运，并把帮助里的文档路径改到实际目录；`beta.2` 按易用性评审补动作词白名单与术语表，并对齐接口参考。远端装载（工作区与产物）排在 `v0.1.2`。命令与字段见[接口参考](docs/api-references/index.md)，位置装载见[开发指南·适配层](docs/dev-guide/adapter.md)。
 
 ## v0.1.1：接上 provider 的对话接口，命令面换代成「资源 + 动作」
 
