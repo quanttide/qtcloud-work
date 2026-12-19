@@ -1,33 +1,43 @@
 # cli ROADMAP
 
-qtcloud-work CLI（`src/cli/`，Rust）。当前版本 `0.1.0`：本地文件驱动——读 YAML 与 Markdown、写记录、跑判据，不启服务；只有 `health` 走远端。下一版 `v0.1.1` 接上 provider 接口：修订位只加不改——新开关、新命令、新端点，既有命令面与 `--json` 字段一条不动。命令与字段见[接口参考](docs/api-references/index.md)，位置装载见[开发指南·适配层](docs/dev-guide/adapter.md)。
+qtcloud-work CLI（`src/cli/`，Rust）。当前版本 `0.1.0`：本地文件驱动——读 YAML 与 Markdown、写记录、跑判据，不启服务；只有 `health` 走远端。下一版 `v0.1.1` 接上 provider 的对话接口：修订位只加不改，加 `chat` 一组，既有命令面与 `--json` 字段一条不动；远端装载（工作区与产物）排在 `v0.1.2`。命令与字段见[接口参考](docs/api-references/index.md)，位置装载见[开发指南·适配层](docs/dev-guide/adapter.md)。
 
-## v0.1.1：适配 provider 接口
+## v0.1.1：接上 provider 的对话接口
 
-调用链：qtcloud-work CLI → qtcloud-work provider（`/workspaces*` 与 `/chat*`）；`chat` 一组只打本服务的 `/chat*`，不走 qtcloud provider 那条（两份 `/chat*` 并存，对话记录各归各的，标识不通用）。基址仍是 `--server` > 环境变量 `QTCLOUD_WORK_API_BASE_URL` > 默认网关，补令牌 `QTCLOUD_WORK_TOKEN` 放 `X-Qtcloud-Work-Token` 头。位置不进模型这条不变：远端是另一种装载，本地装载（`LocalWorkspace`）照旧是缺省。
+调用链：qtcloud-work CLI → qtcloud-work provider `/chat*`（只打本服务那套，不走 qtcloud provider 的；两份 `/chat*` 并存，对话记录各归各的，标识不通用）。基址仍是 `--server` > 环境变量 `QTCLOUD_WORK_API_BASE_URL` > 默认网关。
 
 ### 做
 
 | 项 | 对应位置 | 验收 |
 |:---|:---------|:-----|
-| 令牌与基址 | `cli.rs`、`health.rs` | 基址三档优先级不变、`--server` 的说明由「探活用」改为远端动作共用；补令牌装载；缺令牌时远端动作退出码非 0，提示里给出环境变量名，不静默退回本地 |
-| 远端工作区 | `workspace/` | 工作区身份读 `GET /workspaces/{workspace}`，`id` / `name` / `title` / `description` / `created_at` / `updated_at` 与本地 `workspace.yaml` 同名同义；本地开账（首跑生成身份）只在本地装载下发生 |
-| 远端产物 | `artifact/`、`--artifacts` | 产物读写走 `/workspaces/{workspace}/categories/{category}/artifacts*`；`PUT` 带 `If-Match`，`409` 冲突时重读再定、不覆盖；单产物超 16 MiB 报错指回 provider 的限制 |
-| 对话命令 | 新增 `chat` 一组 | 八个动作逐条对应 provider 的八个端点：`chat create / list / show / delete / messages / send / changes / apply`；工作区名缺省取本地工作区身份里的 `name`，`--workspace` 另指；`send` 把 SSE 的 `token` / `tool_end` 印出来，`--json` 收一份结构化结果；`apply` 照写动作规矩支持 `--dry-run` |
-| 契约与文档 | `--json` 信封、退出码、三份文档 | 既有命令的 `--json` 字段与退出码只加不改，新命令照 `ok` / `lines` / `columns` / `rows` / `data` 信封；README 的「接口层等就位后再接」改掉；接口参考加 `chat.md`；依赖表里 `ureq` 用途由「provider 探活」扩到全部远端动作 |
+| 令牌与基址 | `cli.rs`、`health.rs`、令牌装载 | 令牌取 `QTCLOUD_WORK_TOKEN`，放 `X-Qtcloud-Work-Token` 头；缺令牌时 `chat` 一组退出码非 0，标准错误给出环境变量名与配法，不静默退回本地；`--server` 说明由「探活用」改为远端动作共用 |
+| 对话命令 | 新增 `chat` 一组（`src/chat/`、`src/cli/commands.rs`、`src/cli/handlers/`） | 八个动作逐条对应 provider 的八个端点：`chat create [--title]`、`list`、`show <对话>`、`delete <对话>`、`messages <对话>`、`send <对话> <消息> [--workspace]`、`changes <对话> [--workspace]`、`apply <对话> [--workspace]`；工作区名缺省取本地工作区身份（`workspace.yaml`）里的 `name`，`--workspace` 另指，两者都无时说清缺什么；`send` 把 SSE 的 `token` / `tool_end` 逐块印出来 |
+| 契约与文档 | `--json` 信封、退出码、导览与三份文档 | 既有八条命令的入参、`--json` 字段与退出码 0 / 1 一律不动；新命令照 `ok` / `lines` / `columns` / `rows` / `data` 信封；`help` 导览加 `chat` 一条；接口参考新增 `chat.md` 并在 `index.md` 登记；README 命令表与依赖表（`ureq` 用途扩到全部远端动作）同步 |
 
 ### 不做
 
-- 不把工作流定义、工单与判据搬到服务端（定义是本机的，provider 只存工作区、产物与对话）；
+- 不改工作区、产物、工作流、工单、判据的落点：本轮全是本地文件，远端装载排 `v0.1.2`；
 - 不接身份云 JWT 与租户（provider 这一侧只有共享令牌）；
 - 不删、不改名既有命令：`search` / `catalog` / `audit` / `material` / `workflow` / `order` / `help` / `health` 一条不动；
 - 不把 `order next` 的智能体调用换成远端，本地 `pi` 照旧。
 
 ### 约束
 
-- 位置仍由 `--root` / `--data` / `--workflows` / `--artifacts` 装载，远端只作为另一条装载实现，不新起一套位置参数；远端装载由新增开关选定，缺省仍是本地装载；
-- 修订位只装不破面：本轮全是新增（新开关、`chat` 一组、新环境变量），既有八条命令的入参与 `--json` 字段、退出码 0 / 1 一律不动；`0.1.0` 变更记录里「至下一次主版本前只修复」那句与本轮相抵，发版同一批改成「只加不改」；
-- 版本节奏：等 provider `v0.1.3` 的 `/chat*` 上线后再发 cli `v0.1.1`（先预发布，正式版由人类确认）；provider 未就位时先发远端工作区与产物那半，`chat` 后补（补时走 `v0.1.2`）。
+- 修订位只装不破面：本轮全是新增（`chat` 一组、令牌环境变量），既有八条命令的入参与 `--json` 字段、退出码 0 / 1 一律不动；`0.1.0` 变更记录里「至下一次主版本前只修复」那句与本轮相抵，发版同一批改成「只加不改」；
+- 位置不进模型这条不变：`--root` / `--data` / `--workflows` / `--artifacts` 语义不动，`chat` 只新增 `--workspace` 一个指向 provider 工作区名的参数；
+- `apply` 照写动作的规矩支持 `--dry-run`：给了就只算并印将要写回的变更，不调 provider 的 `apply`；
+- 版本节奏：等 provider `v0.1.2-alpha.2` 的 `/chat*` 上线后再发 cli `v0.1.1`（先发 `v0.1.1-alpha.1` 预发布，正式版由人类确认）。
+
+## v0.1.2：远端装载（工作区与产物）
+
+工作区身份与产物读写另一条装载：`--remote` 选定，缺省仍是本地装载（`LocalWorkspace`）。
+
+| 项 | 对应位置 | 验收 |
+|:---|:---------|:-----|
+| 远端工作区 | `workspace/` | 工作区身份读 `GET /workspaces/{workspace}`，`id` / `name` / `title` / `description` / `created_at` / `updated_at` 与本地 `workspace.yaml` 同名同义；`--remote` 下不再本地开账 |
+| 远端产物 | `artifact/`、`--artifacts` | 产物读写走 `/workspaces/{workspace}/categories/{category}/artifacts*`；`PUT` 带 `If-Match`，`409` 冲突时重读再定、不覆盖；单产物超 16 MiB 报错指回 provider 的限制 |
+
+不做：不改本地装载下的任何行为；不把工作流定义、工单与判据搬到服务端。
 
 ## 验证
 
@@ -42,6 +52,6 @@ sh scripts/validate-changelog.sh
 
 线上验收（`cli/v0.1.1` 之后）：
 
-- 远端装载下 `catalog --json` 与本地装载同字段，`PUT` 冲突能报出并重读，不静默覆盖；
-- `qtcloud-work chat create` → `send` 拿到流式回复，`changes` 与 `apply` 把产物写回工作区；
-- 缺 `QTCLOUD_WORK_TOKEN` 时远端动作退出码非 0，提示里给出配法。
+- `qtcloud-work chat create` → `chat send` 拿到流式回复，`chat messages` 读得到完整对话，`chat changes` 与 `chat apply` 把产物写回工作区；
+- 缺 `QTCLOUD_WORK_TOKEN` 时 `chat` 一组退出码非 0，提示里给出配法；
+- 既有八条命令的 `--json` 字段与退出码与 `0.1.0` 逐字一致。

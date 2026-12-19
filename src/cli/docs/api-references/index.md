@@ -12,6 +12,7 @@
 | [material](material.md) | 材料的四字段与阶段 |
 | [workflow](workflow.md) | 工作流的定义与六个动作 |
 | [order](order.md) | 工单的一次行程与七个动作 |
+| [chat](chat.md) | provider 的对话：八个动作 |
 | [help](help.md) | 导览：按用途列出命令 |
 | [health](health.md) | provider 探活 |
 

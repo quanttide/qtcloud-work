@@ -4,9 +4,19 @@
 
 ## [Unreleased]
 
+## [0.1.1-alpha.1] - 2026-12-19
+
+接上 provider 的对话接口：修订位只加不改，既有八条命令一条不动。
+
+### Added
+
+- `chat` 一组八个动作，逐条对应 qtcloud-work provider 的 `/chat*` 八个端点：`chat create [--title]`、`list`、`show <对话>`、`delete <对话>`、`messages <对话>`、`send <对话> <消息> [--workspace]`、`changes <对话> [--workspace]`、`apply <对话> [--workspace]`；`send` 把 SSE 的 `token` 逐块印到标准输出、`tool_start` / `tool_end` 印标准错误，`--json` 的 `data` 给 `{conversation,reply}`；`apply --dry-run` 只列变更不写回。
+- 令牌装载：环境变量 `QTCLOUD_WORK_TOKEN` 放 `X-Qtcloud-Work-Token` 头；缺令牌时 `chat` 一组退出码非 0，标准错误写明环境变量与配法，不静默退回本地。基地址沿用 `--server` > `QTCLOUD_WORK_API_BASE_URL` > 默认网关，与 `health` 共用。
+- 文档与测试：新增接口参考 `docs/api-references/chat.md` 并在索引登记；README 命令表加「对话」一组、依赖表 `ureq` 用途扩到对话；导览与开发指南同步；新增 `tests/chat.rs`（假 provider 回 JSON / SSE）。
+
 ## [0.1.0] - 2026-10-23
 
-出 beta 转正式：命令面与 `--json` 字段与 beta.2 一致，不再变；至下一次主版本前只修复、不破面。
+出 beta 转正式：命令面与 `--json` 字段与 beta.2 一致，不再变；至下一次主版本前只加不改、不破面。
 
 ### Fixed
 

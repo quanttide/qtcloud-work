@@ -43,6 +43,25 @@ const GROUPS: &[(&str, &[(&str, &str)])] = &[
         ],
     ),
     (
+        "对话（provider）",
+        &[
+            ("chat create --title <标题>", "新建对话"),
+            ("chat list", "列出对话"),
+            ("chat show <对话>", "看对话信息"),
+            ("chat delete <对话>", "删除对话"),
+            ("chat messages <对话>", "看消息历史"),
+            (
+                "chat send <对话> <消息> [--workspace 工作区]",
+                "发消息（SSE 流式）",
+            ),
+            ("chat changes <对话> [--workspace 工作区]", "列工作区变更"),
+            (
+                "chat apply <对话> [--workspace 工作区]",
+                "写回产物（--dry-run 只列不写）",
+            ),
+        ],
+    ),
+    (
         "其他",
         &[("health", "探活已部署的 provider"), ("help", "这份导览")],
     ),

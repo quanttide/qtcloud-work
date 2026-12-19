@@ -4,6 +4,7 @@ mod adapters;
 mod artifact;
 mod audit;
 mod catalog;
+mod chat;
 mod cli;
 mod clock;
 mod criterion;

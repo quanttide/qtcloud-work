@@ -5,6 +5,9 @@
 
 use clap::Subcommand;
 
+mod chat;
+pub(crate) use chat::ChatCommand;
+
 #[derive(Subcommand)]
 pub(crate) enum Command {
     /// 按名找文档
@@ -52,6 +55,12 @@ pub(crate) enum Command {
         subcommand
     )]
     Order(OrderCommand),
+    /// 对话：provider 的 /chat* 接口（需设 QTCLOUD_WORK_TOKEN）
+    #[command(
+        after_help = "例子：\n  qtcloud-work chat create --title 整理资料\n  qtcloud-work chat list\n细节看 docs/api-references/chat.md",
+        subcommand
+    )]
+    Chat(ChatCommand),
     /// 导览：按用途列出命令；给了话题就说那一条的要点
     #[command(
         after_help = "例子：\n  qtcloud-work help\n  qtcloud-work help order\n细节看 docs/api-references/help.md"

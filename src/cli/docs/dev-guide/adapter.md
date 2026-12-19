@@ -8,7 +8,8 @@
 - `prompts.rs`——给智能体的两段话（走一步要它做什么、审一遍按什么判）；
 - `workers/`——交给智能体的执行器：`agent.rs` 把工单现场凑成话术要的数据、判、记；
 - `adapters/`——边界外的东西：`pi.rs` 非交互起命令行 AI `pi`、读回结论；
-- `health.rs`——provider 探活：`GET /health`，基地址优先级 `--server` > 环境变量 `QTCLOUD_WORK_API_BASE_URL` > 默认网关。
+- `health.rs`——provider 探活：`GET /health`，基地址优先级 `--server` > 环境变量 `QTCLOUD_WORK_API_BASE_URL` > 默认网关；
+- `chat/`——provider 对话接口：八个动作（`create` / `list` / `show` / `delete` / `messages` / `send` / `changes` / `apply`）、令牌装载（`QTCLOUD_WORK_TOKEN` 放 `X-Qtcloud-Work-Token` 头）与请求封装（JSON 与 SSE，基地址沿用 `health::resolve_base`）。
 
 ## 入口的边界
 
@@ -19,7 +20,7 @@
 ## 扩展
 
 - 加动作：在对应聚合写一个函数返回 `Outcome`，在这里注册子命令与选项。算法只落一次。
-- 接 provider：另一条轴，落在入口与 `health`，不动本地的定义、工单与判据。
+- 接 provider：另一条轴，落在入口、`health` 与 `chat`，不动本地的定义、工单与判据。
 - 开窗口：窗口与命令行共用动作算出的 `Outcome`，窗口只负责画，不重写算法。
 
 ## 测试
