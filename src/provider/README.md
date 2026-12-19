@@ -1,6 +1,6 @@
 # provider · 工作云服务端
 
-量潮知识工作云的服务端（Go），按《量潮知识工作规范》的领域模型提供工作区 API 与工作区对话能力。当前实现工作区与产物读写，以及面向 qtcloud-provider 的 assistant 会话接口（组装工作区上下文、同步产物到 Agent 沙箱、调用 qtcloud-pi 并透传 SSE、列出并写回产物变更）；数据落本地文件或 OSS，只依赖标准库与阿里云 OSS SDK。
+量潮知识工作云的服务端（Go），按《量潮知识工作规范》的领域模型提供工作区 API 与工作区对话能力。当前实现工作区与产物读写、面向 qtcloud-provider 的 assistant 会话接口，以及与 qtcloud-provider 同款的 `/chat*` 对话接口（本服务自存对话与消息历史）；工作区对话能力包括组装工作区上下文、同步产物到 Agent 沙箱、调用 qtcloud-pi 并透传 SSE、列出并写回产物变更。数据落本地文件或 OSS，只依赖标准库与阿里云 OSS SDK。
 
 ## 运行
 
@@ -32,8 +32,8 @@ go run ./cmd/server
 | `QTCLOUD_WORK_STORE_PATH` | `data`（file）/ 必填（oss） | file 驱动是本地目录，oss 驱动是桶名 |
 | `QTCLOUD_WORK_OSS_ENDPOINT` | `oss-cn-hangzhou.aliyuncs.com` | oss 驱动端点 |
 | `QTCLOUD_WORK_OSS_ACCESS_KEY_ID` / `_SECRET` | 无 | oss 驱动凭据 |
-| `QTCLOUD_WORK_TOKEN` | 无 | 工作区与 assistant 接口令牌，调用方放在 `X-Qtcloud-Work-Token` 头；未配置时不挂载这些路由 |
-| `QTCLOUD_PI_BASE_URL` | 无 | qtcloud-pi 服务内网基址（FC 内网 HTTP 触发器）；为空时只挂载工作区接口，assistant 接口不启用 |
+| `QTCLOUD_WORK_TOKEN` | 无 | 工作区、assistant 与 chat 接口令牌，调用方放在 `X-Qtcloud-Work-Token` 头；未配置时不挂载这些路由 |
+| `QTCLOUD_PI_BASE_URL` | 无 | qtcloud-pi 服务内网基址（FC 内网 HTTP 触发器）；为空时只挂载工作区接口，assistant 与 chat 接口不启用 |
 | `QTCLOUD_PI_CREATE_TIMEOUT_SECONDS` | `180` | 创建 Agent 超时（秒） |
 | `QTCLOUD_PI_REQUEST_TIMEOUT_SECONDS` | `30` | 普通 Pi 请求超时（秒），SSE 消息不受此限制 |
 
@@ -58,8 +58,16 @@ go run ./cmd/server
 | DELETE | `/assistant/sessions/{sessionId}` | 释放会话对应的 Agent 并删除会话状态；会话不存在也回 `204` |
 | GET | `/assistant/sessions/{sessionId}/workspace/changes?workspace={workspace}` | 对比 Agent 沙箱文件与工作区产物，列出 `create` / `update` / `delete` 变更；Agent 过期返回 `404 not_found` 并清理会话里的 Agent 标识 |
 | POST | `/assistant/sessions/{sessionId}/workspace/apply` | 请求体 `{"workspace":"…"}`，把沙箱变更写回工作区产物（单产物上限 16 MiB），返回 `{workspace, applied, changes}`；Agent 过期返回 `404 not_found` 并清理会话里的 Agent 标识 |
+| POST | `/chat` | 创建对话：请求体可空或 `{"title":"…"}`（上限 200 字符）；返回 `201` 对话对象 `{id, title, createdAt, updatedAt}`；`title` 省略时由首条消息生成 |
+| GET | `/chat` | 列出对话 `{conversations:[…]}`，按 `updatedAt` 倒序 |
+| GET | `/chat/{conversationId}` | 获取对话信息；对话不存在回 `404 not_found` |
+| DELETE | `/chat/{conversationId}` | 释放对话对应的 pi Agent，删除会话状态、对话记录与全部消息，回 `204`；对话不存在回 `404 not_found` |
+| GET | `/chat/{conversationId}/messages` | 正序返回消息历史 `{messages:[{id, role, content, workspace?, createdAt}]}`；`role` 取 `user` / `assistant`，`workspace` 仅出现在带工作区上下文的用户消息上 |
+| POST | `/chat/{conversationId}/messages` | 发送消息（SSE）：请求体 `{message, workspace?}`；复用 assistant 会话实现（同步产物到沙箱、注入资料清单、透传 SSE、Agent 过期重建并重试一次），用户消息与 `token` 事件文本写入消息历史并更新对话 `updatedAt` |
+| GET | `/chat/{conversationId}/workspace/changes?workspace={workspace}` | 列出工作区待确认变更 `{workspace, changes}`，`action` 取 `create` / `update` / `delete` |
+| POST | `/chat/{conversationId}/workspace/apply` | 请求体 `{"workspace":"…"}`，把沙箱变更写回工作区产物（单产物上限 16 MiB，超限回 `413 payload_too_large`），返回 `{workspace, applied, changes}` |
 
-工作区字段：`id`、`name`、`title`、`description`、`created_at`、`updated_at`；`name` 为 slug，须匹配 `^[a-z0-9][a-z0-9-]*$`。会话标识 `sessionId` 由调用方生成（qtcloud provider 的对话标识），须匹配 `^[A-Za-z0-9][A-Za-z0-9_-]*$`；本服务不保存对话消息历史，只保存 Agent 标识与工作区同步摘要。
+工作区字段：`id`、`name`、`title`、`description`、`created_at`、`updated_at`；`name` 为 slug，须匹配 `^[a-z0-9][a-z0-9-]*$`。`/assistant/sessions/{sessionId}` 的 `sessionId` 由调用方生成（qtcloud provider 的对话标识），须匹配 `^[A-Za-z0-9][A-Za-z0-9_-]*$`，本服务不保存其对话消息历史，只保存 Agent 标识与工作区同步摘要；`/chat` 的 `conversationId` 由本服务生成（`cv-<unixnano>` 形式），同时就是 assistant 会话标识，对话记录与消息历史落 `chat/` 下。
 
 ## 数据布局
 
@@ -68,16 +76,19 @@ go run ./cmd/server
 ├── metadata.json                                                 只登记本 provider 的工作区
 ├── workspaces/<工作区>.json                                       工作区
 │   └── workspaces/<工作区>/categories/<类别>/artifacts/<产物>       产物正文
+├── chat/<对话>.json                                               对话对象
+├── chat/<对话>/messages/<消息>.json                                对话消息历史
 └── assistant/sessions/<会话>.json                                会话对应的 pi Agent 与同步状态
 ```
 
-`metadata.json` 记录 `schema`（`qtcloud.work/1`）、`path_rule` 与 `workspaces` 列表（名称、标题、更新时间），随工作区创建、更新、删除重写。桶只归 qtcloud-work 使用；qtcloud provider 的集合不落在此桶。
+`metadata.json` 记录 `schema`（`qtcloud.work/1`）、`path_rule` 与 `workspaces` 列表（名称、标题、更新时间），随工作区创建、更新、删除重写。桶只归 qtcloud-work 使用；qtcloud provider 的集合不落在此桶。`/chat` 与 qtcloud provider 的 `/chat*` 并存，两套对话记录各自落桶（标识不通用）。
 
 ## 待补
 
 - 材料、工作流、工作任务等其余领域对象的端点尚未实现；
 - `Idempotency-Key` 尚未实现；
-- 鉴权目前只有共享令牌，未接身份云 JWT。
+- 鉴权目前只有共享令牌 `X-Qtcloud-Work-Token`，未接身份云 JWT；`/chat` 不接租户与角色鉴权，对话不按租户分目录；
+- `/chat` 写回产物暂不写 `artifact.put` / `artifact.delete` 审计（审计留 qtcloud provider）。
 
 ## 校验
 

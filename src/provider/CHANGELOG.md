@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.1.2-alpha.2] - 2026-12-19
+
+### Added
+
+- 对外提供与 qtcloud provider 同款的 `/chat*` 八个端点（`X-Qtcloud-Work-Token` 鉴权）：`POST /chat`、`GET /chat`、`GET /chat/{conversationId}`、`DELETE /chat/{conversationId}`、`GET /chat/{conversationId}/messages`、`POST /chat/{conversationId}/messages`（SSE）、`GET /chat/{conversationId}/workspace/changes?workspace=`、`POST /chat/{conversationId}/workspace/apply`
+- 对话与消息历史落桶 `chat/<conversationId>.json` 与 `chat/<conversationId>/messages/<messageId>.json`；`conversationId` 同时作为 assistant 会话标识，`assistant/sessions/<conversationId>.json` 仍只保存 Agent 标识、上下文摘要与同步状态
+- 对话发消息复用 assistant 会话实现：同步产物到 Agent 沙箱、注入资料清单、透传 SSE、Agent 过期重建并重试一次；用户消息与 `token` 事件文本写入消息历史，`title` 省略时由首条消息生成，`updatedAt` 随消息更新
+- 对话工作区变更与写回复用 assistant 实现（单产物超过 16 MiB 回 `413 payload_too_large`）
+- 与 qtcloud provider 的 `/chat*` 并存：不接租户与角色鉴权、不写 `artifact.put` / `artifact.delete` 审计；`/workspaces*` 与 `/assistant/*` 的路径、请求体、响应与错误码保持不变
+
 ## [0.1.2-alpha.1] - 2026-12-19
 
 ### Changed

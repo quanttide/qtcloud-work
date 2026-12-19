@@ -6,10 +6,11 @@
 //
 // 工作区对象键：workspaces/<工作区>.json 与
 // workspaces/<工作区>/categories/<类别>/artifacts/<产物>；
+// 对话对象键：chat/<对话>.json 与 chat/<对话>/messages/<消息>.json；
 // 对话会话状态键：assistant/sessions/<会话>.json。
 //
-// 工作区与 assistant 接口须带 X-Qtcloud-Work-Token 头，令牌来自 QTCLOUD_WORK_TOKEN；
-// 未配置令牌时不挂载这些路由（失败关闭）。assistant 接口需要 QTCLOUD_PI_BASE_URL
+// 工作区、assistant 与 chat 接口须带 X-Qtcloud-Work-Token 头，令牌来自 QTCLOUD_WORK_TOKEN；
+// 未配置令牌时不挂载这些路由（失败关闭）。assistant 与 chat 接口需要 QTCLOUD_PI_BASE_URL
 // 指向 qtcloud-pi，未配置时只挂载工作区接口。
 package main
 
@@ -79,12 +80,14 @@ func main() {
 			RequestTimeout: envDuration("QTCLOUD_PI_REQUEST_TIMEOUT_SECONDS", 30*time.Second),
 		})
 		if piClient != nil {
-			assistant.NewHandler(st, piClient, token).Register(mux)
+			h := assistant.NewHandler(st, piClient, token)
+			h.Register(mux)
+			h.RegisterChat(mux)
 		} else {
-			log.Printf("qtcloud-work-provider: QTCLOUD_PI_BASE_URL 未配置，assistant 接口未启用")
+			log.Printf("qtcloud-work-provider: QTCLOUD_PI_BASE_URL 未配置，assistant 与 chat 接口未启用")
 		}
 	} else {
-		log.Printf("qtcloud-work-provider: QTCLOUD_WORK_TOKEN 未配置，工作区与 assistant 接口未启用")
+		log.Printf("qtcloud-work-provider: QTCLOUD_WORK_TOKEN 未配置，工作区、assistant 与 chat 接口未启用")
 	}
 
 	log.Printf("qtcloud-work-provider starting on %s (store driver=%s path=%s)", addr, driver, path)

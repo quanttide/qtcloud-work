@@ -23,6 +23,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -78,6 +79,9 @@ type Handler struct {
 	pi    *pi.Client
 	token string
 	now   func() time.Time
+
+	idMu   sync.Mutex
+	lastID int64
 }
 
 // NewHandler 构造处理器。
@@ -402,25 +406,36 @@ func (h *Handler) sendMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	workspace := strings.TrimSpace(req.Workspace)
+	if workspace != "" && !validSlug(workspace) {
+		writeError(w, http.StatusBadRequest, "invalid_request", "workspace 须为工作区名称")
+		return
+	}
+	upstream, ok := h.beginSessionMessage(w, r, sessionID, req.Message, workspace)
+	if !ok {
+		return
+	}
+	defer upstream.Body.Close()
+	streamUpstream(w, upstream, nil)
+}
+
+// beginSessionMessage 解析会话、创建工作区上下文并通过 qtcloud-pi 发起对话，
+// 返回尚未读取的上游 SSE 响应；错误响应直接写回 w。Agent 过期时重建并重试一次。
+func (h *Handler) beginSessionMessage(w http.ResponseWriter, r *http.Request, sessionID, message, workspace string) (*http.Response, bool) {
 	if workspace != "" {
-		if !validSlug(workspace) {
-			writeError(w, http.StatusBadRequest, "invalid_request", "workspace 须为工作区名称")
-			return
-		}
 		if _, err := h.loadWorkspace(workspace); err != nil {
 			if errors.Is(err, store.ErrNotFound) {
 				writeError(w, http.StatusNotFound, "not_found", "工作区不存在")
-				return
+				return nil, false
 			}
 			writeError(w, http.StatusInternalServerError, "internal_error", "读取工作区失败: "+err.Error())
-			return
+			return nil, false
 		}
 	}
 
 	rec, err := h.loadSession(sessionID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "internal_error", "读取会话失败: "+err.Error())
-		return
+		return nil, false
 	}
 	if rec == nil {
 		rec = &sessionRecord{SessionID: sessionID}
@@ -435,12 +450,12 @@ func (h *Handler) sendMessage(w http.ResponseWriter, r *http.Request) {
 					continue
 				}
 				writePiFailure(w, err)
-				return
+				return nil, false
 			}
 		}
-		message := req.Message
+		payload := message
 		if workspace != "" {
-			composed, prepErr := h.prepareWorkspaceMessage(r.Context(), rec, workspace, req.Message)
+			composed, prepErr := h.prepareWorkspaceMessage(r.Context(), rec, workspace, message)
 			if prepErr != nil {
 				if pi.IsNotFound(prepErr) && attempt == 0 {
 					rec = &sessionRecord{SessionID: sessionID, CreatedAt: createdAt}
@@ -448,32 +463,36 @@ func (h *Handler) sendMessage(w http.ResponseWriter, r *http.Request) {
 				}
 				if errors.Is(prepErr, store.ErrNotFound) {
 					writeError(w, http.StatusNotFound, "not_found", "工作区不存在")
-					return
+					return nil, false
 				}
 				writePiFailure(w, prepErr)
-				return
+				return nil, false
 			}
-			message = composed
+			payload = composed
 		}
-		resp, chatErr := h.pi.Chat(r.Context(), rec.AgentID, message)
+		resp, chatErr := h.pi.Chat(r.Context(), rec.AgentID, payload)
 		if chatErr != nil {
 			if pi.IsNotFound(chatErr) && attempt == 0 {
 				rec = &sessionRecord{SessionID: sessionID, CreatedAt: createdAt}
 				continue
 			}
 			writePiFailure(w, chatErr)
-			return
+			return nil, false
 		}
 		upstream = resp
 		break
 	}
-	defer upstream.Body.Close()
 
 	if err := h.saveSession(rec); err != nil {
+		upstream.Body.Close()
 		writeError(w, http.StatusInternalServerError, "internal_error", "保存会话失败: "+err.Error())
-		return
+		return nil, false
 	}
+	return upstream, true
+}
 
+// streamUpstream 把上游 SSE 响应逐块透传给客户端；onChunk 非空时同步喂给收集器。
+func streamUpstream(w http.ResponseWriter, upstream *http.Response, onChunk func([]byte)) {
 	contentType := upstream.Header.Get("Content-Type")
 	if contentType == "" {
 		contentType = "text/event-stream"
@@ -487,6 +506,9 @@ func (h *Handler) sendMessage(w http.ResponseWriter, r *http.Request) {
 	for {
 		n, readErr := upstream.Body.Read(buf)
 		if n > 0 {
+			if onChunk != nil {
+				onChunk(buf[:n])
+			}
 			if _, writeErr := w.Write(buf[:n]); writeErr != nil {
 				break
 			}
@@ -617,6 +639,11 @@ func (h *Handler) getWorkspaceChanges(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", "workspace 须为工作区名称")
 		return
 	}
+	h.workspaceChangesFor(w, r, sessionID, workspace)
+}
+
+// workspaceChangesFor 列出指定会话沙箱相对工作区产物的待确认变更。
+func (h *Handler) workspaceChangesFor(w http.ResponseWriter, r *http.Request, sessionID, workspace string) {
 	rec, err := h.loadSession(sessionID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "internal_error", "读取会话失败: "+err.Error())
@@ -663,6 +690,11 @@ func (h *Handler) applyWorkspaceChanges(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusBadRequest, "invalid_request", "workspace 须为工作区名称")
 		return
 	}
+	h.applyWorkspaceChangesFor(w, r, sessionID, workspace)
+}
+
+// applyWorkspaceChangesFor 把指定会话沙箱内的工作区变更写回工作区产物。
+func (h *Handler) applyWorkspaceChangesFor(w http.ResponseWriter, r *http.Request, sessionID, workspace string) {
 	rec, err := h.loadSession(sessionID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "internal_error", "读取会话失败: "+err.Error())

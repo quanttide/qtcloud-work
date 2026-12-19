@@ -26,6 +26,12 @@ type piState struct {
 
 func newAssistantEnv(t *testing.T) (*http.ServeMux, *store.FileStore, *piState) {
 	t.Helper()
+	mux, st, state, _ := newAssistantEnvWithHandler(t)
+	return mux, st, state
+}
+
+func newAssistantEnvWithHandler(t *testing.T) (*http.ServeMux, *store.FileStore, *piState, *Handler) {
+	t.Helper()
 	st, err := store.NewFile(t.TempDir())
 	if err != nil {
 		t.Fatalf("store: %v", err)
@@ -115,8 +121,10 @@ func newAssistantEnv(t *testing.T) (*http.ServeMux, *store.FileStore, *piState) 
 
 	mux := http.NewServeMux()
 	workspace.NewHandler(st, testToken).Register(mux)
-	NewHandler(st, pi.NewClient(pi.Config{BaseURL: piServer.URL}), testToken).Register(mux)
-	return mux, st, state
+	h := NewHandler(st, pi.NewClient(pi.Config{BaseURL: piServer.URL}), testToken)
+	h.Register(mux)
+	h.RegisterChat(mux)
+	return mux, st, state, h
 }
 
 func do(mux *http.ServeMux, method, target, body string) *httptest.ResponseRecorder {
