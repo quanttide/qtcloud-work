@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.1-alpha.3] - 2026-12-19
+
+### Changed
+
+- 更新 `QTCLOUD_PI_BASE_URL` 指向 qtcloud-pi 新建的服务沙箱实例（旧实例已清理）；代码与 `0.1.1-alpha.2` 一致
+
 ## [0.1.1-alpha.2] - 2026-12-19
 
 ### Changed

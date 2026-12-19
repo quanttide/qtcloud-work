@@ -1,6 +1,6 @@
 # provider ROADMAP
 
-qtcloud-work provider（`src/provider/`，Go）。当前版本 `0.1.1-alpha.2`：提供工作区与产物接口（`/workspaces`、`/workspaces/{workspace}/categories/{category}/artifacts/{artifact}`），并承接工作区对话能力——组装工作区上下文、把产物同步到 Agent 沙箱、注入资料清单、透传 qtcloud-pi 的 SSE、列出并写回产物变更。
+qtcloud-work provider（`src/provider/`，Go）。当前版本 `0.1.1-alpha.3`：提供工作区与产物接口（`/workspaces`、`/workspaces/{workspace}/categories/{category}/artifacts/{artifact}`），并承接工作区对话能力——组装工作区上下文、把产物同步到 Agent 沙箱、注入资料清单、透传 qtcloud-pi 的 SSE、列出并写回产物变更。
 接口约定与模块见 [provider 说明](README.md)；工作区对话由 qtcloud provider 经共享令牌调用。
 
 ## v0.1.1：承接工作区上下文与 qtcloud-pi 调用
