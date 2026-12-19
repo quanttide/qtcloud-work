@@ -25,8 +25,8 @@ qtcloud-work --help
 | 工单 | `order create / get / list / next / done / delete`、`order record create` | 开单、看全貌、走一步、闸门放行、日志收叙事、销白纸 |
 | 对话 | `chat <消息> [--workspace <工作区>]` | 新建对话并发第一条消息（SSE 流式）；需令牌，`--server` 另指基地址 |
 | 登录 | `auth login / logout / status` | 保存或查看 provider 访问令牌；令牌存本地配置，环境变量 `QTCLOUD_WORK_TOKEN` 优先 |
-| 消息 | `message list / create` | 消息历史与流式发言；需设环境变量 `QTCLOUD_WORK_TOKEN` |
-| 变更 | `change list / apply` | 对话写下的工作区变更：列与写回（`--dry-run` 只列不写）；需设环境变量 `QTCLOUD_WORK_TOKEN` |
+| 消息 | `message list / create` | 消息历史与流式发言；需令牌 |
+| 变更 | `change list / apply` | 对话写下的工作区变更：列与写回（`--dry-run` 只列不写）；需令牌 |
 | 产物 | `artifact list / get / create / update / move / delete` | provider 的工作区产物接口：列元信息、读正文、新建、整份替换（`--if-match`）、跨工作区搬运（`--to`）、删除；需令牌 |
 | 导览 | `help [<话题>]` | 按用途列出命令；给了话题说那一条要点 |
 | 探活 | `health` | `GET /health`，`--json` 透传服务端响应 |

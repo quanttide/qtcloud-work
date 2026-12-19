@@ -1,6 +1,6 @@
 # artifact
 
-provider 的工作区产物接口，五个动作对应 `/workspaces/{workspace}/categories/{category}/artifacts*` 的列、读、建、改、删。
+provider 的工作区产物接口，六个动作对应 `/workspaces/{workspace}/categories/{category}/artifacts*` 的列、读、建、改、搬、删。
 
 ```bash
 qtcloud-work [--server <基地址>] artifact list <类别> [--workspace <工作区>]

@@ -19,7 +19,7 @@ provider 的令牌先用 `qtcloud-work auth login <令牌>` 存进本地配置�
 
 - [工作流](workflow.md)——定义怎么写、命令怎么用；
 - [工单](order.md)——开单、走一步、闸门放行、账落哪；
-- [工作区](workspace.md)——查看工作区的四个只读动作、判据谁判、三处位置各归谁；
+- [工作区](workspace.md)——本地只读动作、provider 上的寻址与产物读写、判据谁判、三处位置各归谁；
 - [用例](usecases.md)——八件真事，照着走一遍。
 
 字段与命令的细节看[接口参考](../api-references/index.md)，程序怎么继续长看[开发指南](../dev-guide/index.md)。

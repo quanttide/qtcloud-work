@@ -6,10 +6,10 @@ CLI 的设计边界与一轮真实任务复盘后的处理结果。源码在 `sr
 
 - 资源 + 动作：一律 `<资源> <动作> [定位]`；动作只用 `list` / `get` / `create` / `update` / `delete` 五个词，非 CRUD 动作保留原动词归到所属资源下。
 - `chat` 是单一动作：`chat <消息> [--workspace <工作区>]` 新建对话并发第一条消息，不做对话的增删改查。`health` 与 `help` 也是单条命令。
-
-后续消息用 `message create`，历史用 `message list`，变更用 `change`。
 - 跨工作区搬运直接走 `artifact move <类别>/<产物> --to <目标工作区>`，不进入单区的对话模型。
 - 写动作支持 `--dry-run`；`--json` 结果信封与退出码 0 / 1 是契约，只加不改。
+
+后续消息用 `message create`，历史用 `message list`，变更用 `change`。
 
 ## 寻址与令牌
 

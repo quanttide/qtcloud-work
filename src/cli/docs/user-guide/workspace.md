@@ -2,12 +2,16 @@
 
 工作区是一次工作的边界：一套工作流定义与上下文内的工件绑在一起，区内的件互相可见、可流转。查看工作区一族命令在它上面转。
 
-## 四个只读动作
+## 本地只读动作
 
 - `qtcloud-work document list <名字> [--show]` 按名找文档，认文件名与篇内一级标题，精确不中模糊兜底，`--show` 连正文一起看；
 - `qtcloud-work document list [--json] [--out 文件]` 不给名字按资产类别列出全部条目，`--out` 落一份 `{root, count, entries}`；
 - `qtcloud-work workspace audit [--json] [--out 文件] [--make]` 审计「资产表有而工作区无」与「工作区有而未登记」，`--make` 补建缺的文档格，独立仓库那三格不凭空建；
 - `qtcloud-work material list [路径…] [--json] [--out 文件]` 列材料的四字段与阶段，不给路径就扫 `data/journal` 与 `data/profile` 下的 md。
+
+## provider 上的内容
+
+远端内容按“工作区 → 类别 → 产物”寻址：`workspace list` 列 provider 上可见的工作区，`category list [--workspace <工作区>]` 列工作区内的类别，`artifact list <类别> [--workspace <工作区>]` 列类别下的产物，`artifact get <类别>/<产物>` 读正文。工作区名缺省取本地工作区身份里的 `name`；读写要令牌（`qtcloud-work auth login <令牌>` 或环境变量 `QTCLOUD_WORK_TOKEN`）。跨工作区搬运用 `artifact move <类别>/<产物> --to <目标工作区>`。对话侧是单一动作 `chat <消息> [--workspace <工作区>]`，续发言用 `message create`，写回变更用 `change list` / `change apply`。当前没有 org 层，工作区直接挂在账号下。
 
 ## 判据：谁判
 

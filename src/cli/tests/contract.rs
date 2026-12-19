@@ -175,6 +175,69 @@ fn 每条命令的帮助都有例子() {
     }
 }
 
+/// 接口参考覆盖全部子命令：加命令忘了写文档，这条会红。
+#[test]
+fn 接口参考覆盖全部子命令() {
+    let docs = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/api-references");
+    let index = std::fs::read_to_string(docs.join("index.md")).expect("读接口参考索引");
+    let cases: [(&str, &[&str]); 13] = [
+        ("document", &["document list"]),
+        ("workspace", &["workspace list", "workspace audit"]),
+        ("category", &["category list"]),
+        ("material", &["material list"]),
+        (
+            "workflow",
+            &[
+                "workflow create",
+                "workflow get",
+                "workflow list",
+                "workflow check",
+            ],
+        ),
+        (
+            "order",
+            &[
+                "order create",
+                "order get",
+                "order list",
+                "order next",
+                "order done",
+                "order record create",
+                "order delete",
+            ],
+        ),
+        ("chat", &["chat "]),
+        ("auth", &["auth login", "auth logout", "auth status"]),
+        ("message", &["message list", "message create"]),
+        ("change", &["change list", "change apply"]),
+        (
+            "artifact",
+            &[
+                "artifact list",
+                "artifact get",
+                "artifact create",
+                "artifact update",
+                "artifact move",
+                "artifact delete",
+            ],
+        ),
+        ("help", &["help "]),
+        ("health", &["health"]),
+    ];
+    for (resource, usages) in cases {
+        let file = docs.join(format!("{resource}.md"));
+        let text = std::fs::read_to_string(&file)
+            .unwrap_or_else(|_| panic!("缺接口参考：{}", file.display()));
+        assert!(
+            index.contains(&format!("[{resource}]({resource}.md)")),
+            "接口参考索引里没列 {resource}.md"
+        );
+        for usage in usages {
+            assert!(text.contains(usage), "{resource}.md 少了 `{usage}`");
+        }
+    }
+}
+
 /// --json 的字段是脚本依赖的契约，只加不改。
 #[test]
 fn json字段是契约() {

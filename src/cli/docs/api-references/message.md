@@ -16,7 +16,7 @@ qtcloud-work [--server <基地址>] message create <对话> <消息> [--workspac
 
 ## 工作区名
 
-`message create` 的 `--workspace` 缺省取本地工作区身份（`<账本>/workspace.yaml`）里的 `name`；`--workspace` 另指；两者都没有时报错说清缺的是工作区名、该给 `--workspace` 或先开账本。
+`message create` 的 `--workspace` 缺省取本地工作区身份（`<账本>/workspace.yaml`）里的 `name`；`--workspace` 另指；两者都没有时不带工作区上下文，直接续发言。`message list` 不需要工作区。
 
 ## 输出与错误
 

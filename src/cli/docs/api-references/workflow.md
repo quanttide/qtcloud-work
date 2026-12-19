@@ -1,6 +1,6 @@
 # workflow
 
-五个动作（create / list / get / check，加 `create --from`）加定义的 schema；`get --out` 带走一份、`create --from` 导进来一份。
+四个动作（create / list / get / check）加定义的 schema；`create --from` 是 create 的另一种入参，`get --out` 带走一份。
 
 ## workflow create
 
