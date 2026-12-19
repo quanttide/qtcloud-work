@@ -1,5 +1,5 @@
 # ============================================================
-# lite（办公云只读展示站，lite.work.cloud.quanttide.com）
+# lite（办公云轻量客户端，lite.work.cloud.quanttide.com）
 #
 # 部署链路（.github/workflows/deploy-lite.yml）：
 #   lite/* tag → Actions（npm ci + npm test + vite build + ossutil cp）→ 本桶 → CDN

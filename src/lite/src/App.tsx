@@ -1,225 +1,158 @@
-import { architecture, nodesIn } from './models/architecture'
-import type { Diagram, Node } from './models/architecture'
-
-/**
- * 只靠分层表达：一层一段，段序即依赖方向，层内不画连线。
- * 同一层里属于不同产品线的客户端，用虚线框分区。
- * 每个节点三行：中文名 / 括号真名 / 一句通俗解释；域名与接口只进悬停（<title>）。
- */
-const W = 210
-const H = 92
-
-/** 行数 → 各行相对盒顶的 y 偏移 */
-const LINE_OFFSETS: Record<number, number[]> = {
-  1: [46],
-  2: [34, 66],
-  3: [26, 47, 73],
-}
-
-type Line = { text: string; cls: string }
-
-/** 中文名与括号真名分两行画，解释另起一行 */
-function linesOf(node: Node): Line[] {
-  const cut = node.name.indexOf('（')
-  const lines: Line[] =
-    cut > 0
-      ? [
-          { text: node.name.slice(0, cut), cls: 'nodeName' },
-          { text: node.name.slice(cut), cls: 'nodeEn' },
-        ]
-      : [{ text: node.name, cls: 'nodeName' }]
-  if (node.detail) lines.push({ text: node.detail, cls: 'nodeDetail' })
-  return lines
-}
-const GAP = 26
-const ROW_GAP = 20
-const GROUP_PAD = 14
-const GROUP_LABEL_H = 24
-const BAND_LABEL_H = 24
-const BAND_GAP = 42
-const TITLE_H = 34
-const PAD = 16
-/** 同层里两个分组框之间的水平间距 */
-const BLOCK_GAP = 32
-
-type Block = { label?: string; grouped: boolean; rows: Node[][] }
-
-/** 分组框与组内端位恒排一行：并列就是左右关系，折行会读成上下 */
-function blockRows(blocks: Block[]): Block[][] {
-  return [blocks]
-}
-
-function rowWidth(row: Block[]): number {
-  return row.reduce((sum, block) => sum + blockWidth(block), 0) + (row.length - 1) * BLOCK_GAP
-}
-
-function blocksOf(diagram: Diagram, columnKey: string): Block[] {
-  const bandNodes = nodesIn(diagram, columnKey)
-  const groups = (diagram.groups ?? []).filter((group) =>
-    group.members.some((id) => bandNodes.some((node) => node.id === id)),
-  )
-  const byId = new Map(bandNodes.map((node) => [node.id, node]))
-
-  const blocks: Block[] = groups.map((group) => {
-    const nodes = group.members
-      .map((id) => byId.get(id))
-      .filter((node): node is Node => Boolean(node))
-    return { label: group.label, grouped: true, rows: [nodes] }
-  })
-
-  const groupedIds = new Set(groups.flatMap((group) => group.members))
-  const rest = bandNodes.filter((node) => !groupedIds.has(node.id))
-  // 未分组的层（从哪进 / 谁在干活 / 背后靠谁）节点恒排一行：
-  // 它们是同一层的并列应用，折行会读成先后流程
-  if (rest.length > 0) blocks.push({ grouped: false, rows: [rest] })
-
-  return blocks
-}
-
-function blockWidth(block: Block): number {
-  const widest = Math.max(...block.rows.map((row) => row.length * W + (row.length - 1) * GAP))
-  return block.grouped ? widest + GROUP_PAD * 2 : widest
-}
-
-function blockHeight(block: Block): number {
-  const rowsHeight = block.rows.length * H + (block.rows.length - 1) * ROW_GAP
-  return block.grouped ? rowsHeight + GROUP_PAD * 2 + GROUP_LABEL_H : rowsHeight
-}
-
-function DiagramFigure({ diagram }: { diagram: Diagram }) {
-  const bands = diagram.columns.filter((column) => nodesIn(diagram, column.key).length > 0)
-  const bandBlocks = bands.map((band) => ({ band, blocks: blocksOf(diagram, band.key) }))
-
-  // 分组框与组内端位恒排一行：层内是并列关系，折行会读成上下
-  const width =
-    Math.max(...bandBlocks.flatMap(({ blocks }) => blockRows(blocks).map(rowWidth))) + PAD * 2
-
-  let cursorY = TITLE_H + 6
-  const bandLabelY = new Map<string, number>()
-  const blockTops = new Map<string, number[]>()
-  const blockLefts = new Map<string, number[]>()
-
-  bandBlocks.forEach(({ band, blocks }) => {
-    bandLabelY.set(band.key, cursorY + 14)
-    cursorY += BAND_LABEL_H
-    const tops: number[] = []
-    const lefts: number[] = []
-    for (const row of blockRows(blocks)) {
-      let x = (width - rowWidth(row)) / 2
-      for (const block of row) {
-        lefts.push(x)
-        tops.push(cursorY)
-        x += blockWidth(block) + BLOCK_GAP
-      }
-      cursorY += Math.max(...row.map(blockHeight)) + 12
-    }
-    blockTops.set(band.key, tops)
-    blockLefts.set(band.key, lefts)
-    cursorY += BAND_GAP - 12
-  })
-  const height = cursorY - BAND_GAP + PAD
-
-  return (
-    <figure className="canvas">
-      <div className="canvasScroll">
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          role="img"
-          aria-label={`${diagram.title}：${diagram.question}`}
-          style={{ minWidth: width }}
-        >
-          <text className="diagramTitle" x={PAD} y={22}>
-            {diagram.title}
-          </text>
-
-          {bandBlocks.map(({ band, blocks }) => {
-            const tops = blockTops.get(band.key)!
-            const lefts = blockLefts.get(band.key)!
-            return (
-              <g key={band.key}>
-                <text className="bandLabel" x={PAD} y={bandLabelY.get(band.key)!}>
-                  {band.label}
-                </text>
-
-                {blocks.map((block, blockIndex) => {
-                  const top = tops[blockIndex]
-                  const blockW = blockWidth(block)
-                  const left = lefts[blockIndex]
-
-                  return (
-                    <g key={`${band.key}-${blockIndex}`}>
-                      {block.grouped ? (
-                        <>
-                          <rect
-                            className="groupBox"
-                            x={left}
-                            y={top}
-                            width={blockW}
-                            height={blockHeight(block)}
-                            rx={16}
-                          />
-                          <text className="groupLabel" x={left + GROUP_PAD} y={top + 18}>
-                            {block.label}
-                          </text>
-                        </>
-                      ) : null}
-
-                      {block.rows.flatMap((row, rowIndex) => {
-                        const rowW = row.length * W + (row.length - 1) * GAP
-                        const startX = left + (blockW - rowW) / 2
-                        const innerTop = top + (block.grouped ? GROUP_PAD + GROUP_LABEL_H : 0)
-                        const y = innerTop + rowIndex * (H + ROW_GAP)
-                        return row.map((node, index) => {
-                          const x = startX + index * (W + GAP)
-                          const lines = linesOf(node)
-                          const offsets = LINE_OFFSETS[lines.length]
-                          return (
-                            <g key={node.id}>
-                              {node.meta ? <title>{node.meta}</title> : null}
-                              <rect
-                                data-id={node.id}
-                                className={`node node--${node.style ?? 'solid'}`}
-                                x={x}
-                                y={y}
-                                width={W}
-                                height={H}
-                                rx={13}
-                              />
-                              {lines.map((line, lineIndex) => (
-                                <text
-                                  key={line.cls}
-                                  className={line.cls}
-                                  x={x + W / 2}
-                                  y={y + offsets[lineIndex]}
-                                  textAnchor="middle"
-                                >
-                                  {line.text}
-                                </text>
-                              ))}
-                            </g>
-                          )
-                        })
-                      })}
-                    </g>
-                  )
-                })}
-              </g>
-            )
-          })}
-        </svg>
-      </div>
-    </figure>
-  )
-}
+import { useState } from 'react'
+import type { Tab, Route } from './routes'
+import { isTab } from './routes'
+import { BottomNav } from './components/BottomNav'
+import { AssistantPage } from './pages/AssistantPage'
+import { ConversationPage } from './pages/ConversationPage'
+import { OutcomePage } from './pages/OutcomePage'
+import { SpacePage } from './pages/SpacePage'
+import { NewWorkspacePage } from './pages/NewWorkspacePage'
+import { WorkspacePage } from './pages/WorkspacePage'
+import { ArtifactPage } from './pages/ArtifactPage'
+import { MePage } from './pages/MePage'
+import { AboutPage } from './pages/AboutPage'
+import { ConnectionPage } from './pages/ConnectionPage'
 
 export default function App() {
-  const target = architecture('work')
-  if (!target) return null
+  const [stack, setStack] = useState<Route[]>([{ name: 'assistant' }])
+  const route = stack[stack.length - 1]
+
+  const navigate = (next: Route) => setStack((prev) => [...prev, next])
+  const back = () =>
+    setStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev))
+  const switchTab = (tab: Tab) => setStack([{ name: tab }])
+
+  const openConversationFromAssistant = (conversationId: string, workspace?: string) =>
+    setStack([
+      { name: 'assistant' },
+      { name: 'conversation', conversationId, initialWorkspace: workspace },
+    ])
+  const openConversation = (conversationId: string) =>
+    navigate({ name: 'conversation', conversationId })
+  const openWorkspace = (workspace: string) => navigate({ name: 'workspace', workspace })
+  const openArtifact = (
+    workspace: string,
+    category: string,
+    artifact: string,
+    updatedAt?: string,
+    workspaceTitle?: string,
+  ) =>
+    navigate({
+      name: 'artifact',
+      workspace,
+      category,
+      artifact,
+      updatedAt,
+      workspaceTitle,
+    })
+  const openOutcome = (conversationId: string, workspace: string) =>
+    navigate({ name: 'outcome', conversationId, workspace })
+  const openConnection = () => navigate({ name: 'connection' })
+
+  let page
+  switch (route.name) {
+    case 'assistant':
+      page = (
+        <AssistantPage
+          onOpenConversation={openConversation}
+          onOpenConnection={openConnection}
+        />
+      )
+      break
+    case 'conversation':
+      page = (
+        <ConversationPage
+          key={`${route.conversationId}:${route.initialWorkspace ?? ''}`}
+          conversationId={route.conversationId}
+          initialWorkspace={route.initialWorkspace}
+          onBack={back}
+          onDeleted={() => setStack([{ name: 'assistant' }])}
+          onOpenOutcome={openOutcome}
+          onOpenConnection={openConnection}
+        />
+      )
+      break
+    case 'outcome':
+      page = (
+        <OutcomePage
+          key={`${route.conversationId}:${route.workspace}`}
+          conversationId={route.conversationId}
+          workspace={route.workspace}
+          onBack={back}
+          onOpenWorkspace={openWorkspace}
+          onOpenArtifact={(workspace, category, artifact, workspaceTitle) =>
+            openArtifact(workspace, category, artifact, undefined, workspaceTitle)
+          }
+          onOpenConnection={openConnection}
+        />
+      )
+      break
+    case 'space':
+      page = (
+        <SpacePage
+          onOpenWorkspace={openWorkspace}
+          onNewWorkspace={() => navigate({ name: 'new-workspace' })}
+          onOpenConnection={openConnection}
+        />
+      )
+      break
+    case 'new-workspace':
+      page = (
+        <NewWorkspacePage
+          onBack={back}
+          onCreated={(workspace) =>
+            setStack([{ name: 'space' }, { name: 'workspace', workspace }])
+          }
+          onOpenConnection={openConnection}
+        />
+      )
+      break
+    case 'workspace':
+      page = (
+        <WorkspacePage
+          key={route.workspace}
+          workspaceName={route.workspace}
+          onBack={back}
+          onOpenConversation={openConversationFromAssistant}
+          onOpenArtifact={openArtifact}
+          onOpenConnection={openConnection}
+        />
+      )
+      break
+    case 'artifact':
+      page = (
+        <ArtifactPage
+          key={`${route.workspace}:${route.category}:${route.artifact}`}
+          workspace={route.workspace}
+          category={route.category}
+          artifact={route.artifact}
+          updatedAt={route.updatedAt}
+          workspaceTitle={route.workspaceTitle}
+          onBack={back}
+          onOpenConnection={openConnection}
+        />
+      )
+      break
+    case 'me':
+      page = (
+        <MePage
+          onOpenAbout={() => navigate({ name: 'about' })}
+          onOpenConnection={openConnection}
+        />
+      )
+      break
+    case 'about':
+      page = <AboutPage onBack={back} />
+      break
+    case 'connection':
+      page = <ConnectionPage onBack={back} />
+      break
+  }
+
   return (
-    <main className="page">
-      {target.diagrams.map((diagram) => (
-        <DiagramFigure key={diagram.id} diagram={diagram} />
-      ))}
-    </main>
+    <div className="app">
+      <main className="appMain">{page}</main>
+      {isTab(route) ? <BottomNav active={route.name} onSwitch={switchTab} /> : null}
+    </div>
   )
 }

@@ -69,7 +69,7 @@ variable "pi_base_url" {
   default     = ""
 }
 
-# ---- lite（只读展示站）----
+# ---- lite（办公云轻量客户端）----
 
 variable "lite_bucket_name" {
   description = "lite 部署的 OSS 桶名（与 deploy-lite.yml 保持一致）"

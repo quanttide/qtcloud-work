@@ -1,21 +1,35 @@
-# qtcloud-work lite（办公云一览）
+# qtcloud-work lite（办公云 Lite）
 
-办公云的只读展示站：一屏一张四层构成图——谁在用 → 从哪进 → 谁在干活 → 背后靠谁。层序即依赖方向，层内不画连线。
+办公云 Lite 是办公云的轻量使用入口：**以助理为入口，以空间为成果**。界面只有三个一级——助理、空间、我的。
 
 - 域名：`lite.work.cloud.quanttide.com`（CDN → OSS 桶 `qtcloud-work-lite`）
 - 部署：`.github/workflows/deploy-lite.yml`，推 `lite/*` tag 触发；基础设施见 `manifests/terraform/lite.tf`
+- 产品边界与接口：[开发指南](../../docs/dev-guide/lite.md)、[页面描述](../../docs/api-references/lite.md)、[用户指南](../../docs/user-guide/lite.md)、[产品定位](../../docs/intro/lite.md)
+
+## 页面
+
+- **助理**：对话列表、对话与消息、按需添加工作区上下文、查看成果、写回空间
+- **空间**：工作区列表（最近更新异步补充）、新建工作区（确认名称）、工作区内容分组、只读内容阅读
+- **我的**：关于 Lite（版本）、高级设置里的服务连接（服务地址、令牌、诊断连接）
+
+Lite 不提供：系统构成图、工作区编辑与删除、内容创建表单、正文编辑与删除、变更逐项详情、健康状态主界面入口。完整管理与技术诊断交给 Studio。
+
+## 目录
+
+- `src/App.tsx`：路由栈与三个一级外壳
+- `src/routes.ts`：页面路由类型
+- `src/api/client.ts`：provider 接口封装、SSE 解析、本地连接配置与错误文案映射
+- `src/pages/`：各页面
+- `src/components/`：页头、底部导航、错误提示
+- `src/lib/format.ts`：时间与标题格式化
 
 ## 契约
 
-- 形状：`src/models/architecture.ts`——`Diagram.columns` 定分层、`Node` 定 name（中文名 + 括号真名）/ detail（一句通俗解释，上屏第三行）/ meta（技术标识，只进悬停 `<title>`）
-- 内容：`data/architecture/work.ts`，一个文件一张图
-- 文案口径：端位叫命令行工具 / 工作台 / 服务端；办公云里三样东西有正式叫法——工作区、类别、产物；域名与接口只进悬停，不占正行
-
-## 事实守卫
-
-`tests/architecture-source.test.ts` 把图上事实钉回本仓源文件：网关前缀在 `src/cli/src/health.rs` 与 `src/studio/lib/repositories/local/dispatch.dart` 逐字命中，路由与令牌头在 `src/provider/README.md` 命中，FC 函数名与桶名在 `manifests/terraform/README.md` 命中，工作台域名在 `release-studio.yml` 命中，本站域名与桶名在 `deploy-lite.yml` 与 `manifests/terraform/variables.tf` 命中。事实全部来自本仓，不设跳过分支。
-
-`src/models/architecture.test.ts` 锁契约：四层、核心服务一个、背后只有 Agent 沙箱、不画存储与账号系统、每节点必有通俗解释。
+- 对话走 `/chat*` 与 SSE；工作区上下文是单条消息属性，发送后清除、下一条默认不继承。
+- 空间走 `/workspaces*` 的读接口与 `POST /workspaces`；不使用工作区 `PATCH` / `DELETE`，不使用产物 `PUT` / `DELETE` 与 `If-Match`。
+- 内容分组只作列表分组标题；provider 的 `category` 字段保持不变。
+- 写回状态由 `changes` 与请求结果决定：非空待写回、成功已写回、失败待重试；写回幂等，写回前不做内容预览。
+- 连接配置存本地 `localStorage`（键 `qtcloud-work-lite.connection`），令牌默认隐藏，请求时放 `X-Qtcloud-Work-Token` 头；默认服务地址 `https://api.quanttide.com/qtcloud-work`。
 
 ## 开发与验收
 
@@ -24,3 +38,5 @@ npm ci
 npm run dev
 npm test && npm run lint && npm run build
 ```
+
+测试：`src/App.test.tsx` 覆盖页面主链路，`src/api/client.test.ts` 覆盖 SSE 解析与错误映射。

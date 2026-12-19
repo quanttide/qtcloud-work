@@ -5,9 +5,14 @@
   --bg: #f6f8fa;
   --card: #ffffff;
   --accent: #0969da;
+  --accent-soft: #ddf4ff;
+  --danger: #cf222e;
+  --danger-soft: #ffebe9;
+  --success: #1a7f37;
   font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   color: var(--ink);
   background: var(--bg);
+  line-height: 1.5;
 }
 
 * {
@@ -22,102 +27,595 @@ body,
   background: var(--bg);
 }
 
-/* 这一页只有一张图：容器不留标题与页脚的位置 */
-.page {
-  padding: 0.5rem;
+button,
+input,
+textarea {
+  font: inherit;
 }
 
-.canvas {
-  margin: 0;
+button {
+  color: inherit;
 }
 
-.canvasScroll {
-  overflow-x: auto;
+.app {
+  max-width: 720px;
+  min-height: 100vh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
   background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.appMain {
+  flex: 1;
+}
+
+.page {
+  padding: 0 1rem 1.5rem;
+}
+
+.pageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.9rem 0 0.75rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 0.75rem;
+}
+
+.pageHeaderMain {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.pageHeader h1 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pageHeaderRight {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pageSubtitle {
+  width: 100%;
+  margin: 0.15rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.backButton {
+  border: none;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 0.25rem 0.25rem 0.25rem 0;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.primaryButton,
+.secondaryButton,
+.dangerButton {
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.85rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.primaryButton {
+  background: var(--accent);
+  color: #fff;
+}
+
+.primaryButton--subtle {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: #b6e3ff;
+  min-width: 2.5rem;
+  font-weight: 700;
+}
+
+.secondaryButton {
+  background: var(--card);
+  border-color: var(--line);
+}
+
+.dangerButton {
+  background: var(--danger);
+  color: #fff;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.textButton {
+  border: none;
+  background: none;
+  color: var(--accent);
+  padding: 0.25rem 0;
+  cursor: pointer;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.iconButton {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 0.4rem;
+  width: 2rem;
+  height: 2rem;
+  cursor: pointer;
+}
+
+.muted {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.emptyState {
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.emptyState p {
+  margin: 0 0 1rem;
+}
+
+.errorNotice {
+  background: var(--danger-soft);
+  border: 1px solid #ffcecb;
+  border-radius: 0.6rem;
+  padding: 0.75rem;
+  margin: 0.75rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.errorNotice p {
+  margin: 0;
+  color: var(--danger);
+  flex: 1;
+}
+
+.successText {
+  color: var(--success);
+  font-size: 0.9rem;
+  margin: 0.5rem 0;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.listRow {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 0.2rem;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.rowTitle {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowMeta {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.messageList {
+  padding-bottom: 0.5rem;
+}
+
+.message {
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.message--user {
+  background: linear-gradient(to right, var(--card), var(--bg));
+}
+
+.messageRole {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  margin-bottom: 0.25rem;
+}
+
+.messageContext {
+  display: inline-block;
+  font-size: 0.78rem;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.messageContent {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+
+.messageTime {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  margin-top: 0.3rem;
+}
+
+.statusText {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  margin: 0.6rem 0;
+}
+
+.statusText--done {
+  color: var(--success);
+}
+
+.outcomeEntry {
+  padding: 0.5rem 0 0.75rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 0.5rem;
+}
+
+.composer {
+  margin-top: 0.75rem;
+}
+
+.composerRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.composerRow textarea {
+  flex: 1;
+  resize: vertical;
+  min-height: 3rem;
+  padding: 0.7rem;
   border: 1px solid var(--line);
   border-radius: 0.6rem;
-  padding: 0.35rem;
 }
 
-.canvas svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  /* 最小宽度由图的实际宽度给（App.tsx 的 minWidth）：
-     窄屏不缩小字号，改横向滚动——并列永远一行排开 */
-}
-
-.node {
-  stroke-width: 1;
-}
-
-.node--solid {
-  fill: var(--card);
-  stroke: var(--line);
-  stroke-width: 1.5;
-}
-
-.node--accent {
-  fill: var(--card);
-  stroke: var(--accent);
-  stroke-width: 2.5;
-}
-
-.node--dashed {
-  fill: var(--card);
-  stroke: var(--ink-soft);
-  stroke-dasharray: 4 3;
-}
-
-.nodeName {
-  font-size: 16px;
-  font-weight: 650;
-  fill: var(--ink);
-}
-
-/* 括号真名 */
-.nodeEn {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  fill: var(--ink-soft);
-}
-
-/* 一句通俗解释 */
-.nodeDetail {
-  font-size: 11.5px;
-  fill: var(--ink-soft);
-}
-
-.bandLabel {
-  font-size: 12px;
-  fill: var(--ink-soft);
-  letter-spacing: 0.12em;
-}
-
-/* 图标题画在 SVG 里，页面上不另加文字 */
-.diagramTitle {
-  font-size: 17px;
-  font-weight: 700;
-  fill: var(--ink);
-  letter-spacing: 0.04em;
-}
-
-.canvas + .canvas {
+.contextRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-top: 0.6rem;
 }
 
-/* 客户端分区：虚线框 + 组名 */
-.groupBox {
-  fill: none;
-  stroke: var(--ink-soft);
-  stroke-width: 1;
-  stroke-dasharray: 6 4;
-  opacity: 0.75;
+.contextChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: var(--accent-soft);
+  border: 1px solid #b6e3ff;
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.85rem;
 }
 
-.groupLabel {
-  font-size: 12px;
+.chipRemove {
+  border: none;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 0 0.15rem;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.pickerPanel {
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  margin-top: 0.6rem;
+  padding: 0.5rem;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.pickerHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  padding: 0.1rem 0.2rem 0.35rem;
+}
+
+.pickerRow {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.35rem;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+  text-align: left;
+}
+
+.menuPanel {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.menuItem {
+  width: 100%;
+  border: none;
+  background: none;
+  text-align: left;
+  padding: 0.55rem 0.6rem;
+  cursor: pointer;
+  color: var(--danger);
+}
+
+.confirmPanel {
+  border: 1px solid #ffcecb;
+  background: var(--danger-soft);
+  border-radius: 0.6rem;
+  padding: 0.8rem;
+  margin-bottom: 0.75rem;
+}
+
+.confirmPanel p {
+  margin: 0 0 0.5rem;
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.9rem 1rem;
+  margin: 0.75rem 0;
+  background: var(--card);
+}
+
+.card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.card h3 {
+  margin: 0.75rem 0 0.35rem;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.preWrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+  line-height: 1.65;
+}
+
+.changeList {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.changeList li {
+  margin: 0.25rem 0;
+}
+
+.actionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.confirmPanel .actionRow {
+  margin-top: 0.5rem;
+}
+
+.workspaceList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.workspaceCard {
+  width: 100%;
+  display: block;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.9rem 1rem;
+  margin-bottom: 0.75rem;
+  cursor: pointer;
+}
+
+.cardTitle {
+  display: block;
+  font-weight: 700;
+  font-size: 1.02rem;
+}
+
+.cardSubtitle {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  margin-top: 0.1rem;
+}
+
+.recentBlock {
+  display: block;
+  margin-top: 0.75rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--line);
+}
+
+.recentLabel {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  margin-bottom: 0.3rem;
+}
+
+.recentRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.2rem 0;
+  font-size: 0.88rem;
+}
+
+.contentGroups {
+  margin-top: 0.5rem;
+}
+
+.contentGroup h2 {
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  margin: 1rem 0 0.25rem;
+}
+
+.field {
+  margin-bottom: 1rem;
+}
+
+.field label {
+  display: block;
   font-weight: 600;
-  fill: var(--ink-soft);
-  letter-spacing: 0.04em;
+  margin-bottom: 0.35rem;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: var(--card);
+}
+
+.inputRow {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.inputRow input {
+  flex: 1;
+}
+
+.hint {
+  margin: 0.35rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.artifactContent {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  padding: 0.5rem 0 1rem;
+}
+
+.readOnlyNote {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+  margin: 0;
+}
+
+.menuGroup {
+  margin-bottom: 1.25rem;
+}
+
+.menuGroup h2 {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin: 0 0 0.35rem;
+}
+
+.menuRow {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.8rem 0.2rem;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  text-align: left;
+}
+
+.menuChevron {
+  color: var(--ink-soft);
+}
+
+.healthText {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.bottomNav {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+}
+
+.bottomNavItem {
+  flex: 1;
+  padding: 0.85rem 0.5rem;
+  border: none;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.bottomNavItem--active {
+  color: var(--accent);
+  font-weight: 700;
 }

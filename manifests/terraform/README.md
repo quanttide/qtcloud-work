@@ -5,7 +5,7 @@
 | 维度 | 选型 | 说明 |
 |------|------|------|
 | 服务端（provider） | FC 3.0 容器函数 `qtcloud-work-prod` + 桶 `qtcloud-work-provider` | Go 单二进制，`src/provider`；数据落对象存储（store 驱动 oss），不进镜像；挂载平台 VPC 以访问 qtcloud-pi 的 PrivateLink 终端节点 |
-| 只读展示站（lite） | 桶 `qtcloud-work-lite` + CDN `lite.work.cloud.quanttide.com` | Vite 静态站，`src/lite`；桶公共读 + 静态托管（index/error 都指 index.html）；四层子域须 acme.sh 单域名证书，续期钩子 `~/.acme.sh/deploy-cdn-cert-work-cloud-lite.sh` |
+| 办公云 Lite（轻量客户端） | 桶 `qtcloud-work-lite` + CDN `lite.work.cloud.quanttide.com` | Vite 静态站，`src/lite`；桶公共读 + 静态托管（index/error 都指 index.html）；四层子域须 acme.sh 单域名证书，续期钩子 `~/.acme.sh/deploy-cdn-cert-work-cloud-lite.sh` |
 
 ## 本 IaC 范围
 

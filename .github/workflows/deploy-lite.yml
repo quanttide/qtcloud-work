@@ -1,4 +1,4 @@
-# 部署 lite（办公云只读展示站）：推送 lite/* tag 时构建 Vite 静态站，上传 OSS 桶
+# 部署 lite（办公云 Lite 轻量客户端）：推送 lite/* tag 时构建 Vite 静态站，上传 OSS 桶
 # （qtcloud-work-lite，IaC 见 manifests/terraform/lite.tf），刷新 CDN。
 #
 # 链路（对齐仓族其他 app 的 deploy-lite.yml）：
