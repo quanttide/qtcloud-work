@@ -10,7 +10,7 @@ LISTEN_ADDR=:8080 \
 QTCLOUD_WORK_STORE_DRIVER=file \
 QTCLOUD_WORK_STORE_PATH=data \
 QTCLOUD_WORK_TOKEN=dev-work-token \
-QTCLOUD_PI_BASE_URL=https://3000-<sandbox-id>.cn-hangzhou-vpc.sandbox.aliyuncs.com \
+QTCLOUD_PI_BASE_URL=https://<qtcloud-pi-fc-intranet-url> \
 go run ./cmd/server
 
 # 生产：oss 驱动
@@ -33,9 +33,8 @@ go run ./cmd/server
 | `QTCLOUD_WORK_OSS_ENDPOINT` | `oss-cn-hangzhou.aliyuncs.com` | oss 驱动端点 |
 | `QTCLOUD_WORK_OSS_ACCESS_KEY_ID` / `_SECRET` | 无 | oss 驱动凭据 |
 | `QTCLOUD_WORK_TOKEN` | 无 | 工作区与 assistant 接口令牌，调用方放在 `X-Qtcloud-Work-Token` 头；未配置时不挂载这些路由 |
-| `QTCLOUD_PI_BASE_URL` | 无 | qtcloud-pi 服务基址；为空时只挂载工作区接口，assistant 接口不启用 |
-| `QTCLOUD_PI_TRAFFIC_TOKEN` | 无 | 可选 qtcloud-pi 沙箱流量令牌，请求时放在 `e2b-traffic-access-token` 头 |
-| `QTCLOUD_PI_CREATE_TIMEOUT_SECONDS` | `120` | 创建 Agent 超时（秒） |
+| `QTCLOUD_PI_BASE_URL` | 无 | qtcloud-pi 服务内网基址（FC 内网 HTTP 触发器）；为空时只挂载工作区接口，assistant 接口不启用 |
+| `QTCLOUD_PI_CREATE_TIMEOUT_SECONDS` | `180` | 创建 Agent 超时（秒） |
 | `QTCLOUD_PI_REQUEST_TIMEOUT_SECONDS` | `30` | 普通 Pi 请求超时（秒），SSE 消息不受此限制 |
 
 ## 接口
@@ -57,8 +56,8 @@ go run ./cmd/server
 | DELETE | `/workspaces/{workspace}/categories/{category}/artifacts/{artifact}` | 删除产物（幂等，回 `204`） |
 | POST | `/assistant/sessions/{sessionId}/messages` | 发送消息：请求体 `message`（必填）与可选 `workspace`；工作区产物同步到 Agent 沙箱 `workspaces/{workspace}/categories/{category}/artifacts/{artifact}` 并注入资料清单（不含正文），成功透传 SSE |
 | DELETE | `/assistant/sessions/{sessionId}` | 释放会话对应的 Agent 并删除会话状态；会话不存在也回 `204` |
-| GET | `/assistant/sessions/{sessionId}/workspace/changes?workspace={workspace}` | 对比 Agent 沙箱文件与工作区产物，列出 `create` / `update` / `delete` 变更 |
-| POST | `/assistant/sessions/{sessionId}/workspace/apply` | 请求体 `{"workspace":"…"}`，把沙箱变更写回工作区产物（单产物上限 16 MiB），返回 `{workspace, applied, changes}` |
+| GET | `/assistant/sessions/{sessionId}/workspace/changes?workspace={workspace}` | 对比 Agent 沙箱文件与工作区产物，列出 `create` / `update` / `delete` 变更；Agent 过期返回 `404 not_found` 并清理会话里的 Agent 标识 |
+| POST | `/assistant/sessions/{sessionId}/workspace/apply` | 请求体 `{"workspace":"…"}`，把沙箱变更写回工作区产物（单产物上限 16 MiB），返回 `{workspace, applied, changes}`；Agent 过期返回 `404 not_found` 并清理会话里的 Agent 标识 |
 
 工作区字段：`id`、`name`、`title`、`description`、`created_at`、`updated_at`；`name` 为 slug，须匹配 `^[a-z0-9][a-z0-9-]*$`。会话标识 `sessionId` 由调用方生成（qtcloud provider 的对话标识），须匹配 `^[A-Za-z0-9][A-Za-z0-9_-]*$`；本服务不保存对话消息历史，只保存 Agent 标识与工作区同步摘要。
 

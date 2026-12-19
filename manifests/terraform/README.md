@@ -16,7 +16,7 @@
 
 - 基础设施：`terraform apply`（`provider.tf`，状态 key `qtcloud-work/provider.tfstate`）
 - 构建上传：`.github/workflows/deploy-provider.yml`（推送 tag `provider/*` 触发 → go vet/test → 构建镜像推 ACR → terraform apply -target → 回读 `/healthz`）
-- 环境变量：`QTCLOUD_WORK_STORE_DRIVER=oss`、`QTCLOUD_WORK_STORE_PATH=qtcloud-work-provider`、`QTCLOUD_WORK_OSS_*`（AK/SK 由 workflow 从 org secrets 注入，明文落 tfstate）、`QTCLOUD_PI_BASE_URL`（仓库变量）、`QTCLOUD_PI_TRAFFIC_TOKEN`（密钥）
+- 环境变量：`QTCLOUD_WORK_STORE_DRIVER=oss`、`QTCLOUD_WORK_STORE_PATH=qtcloud-work-provider`、`QTCLOUD_WORK_OSS_*`（AK/SK 由 workflow 从 org secrets 注入，明文落 tfstate）、`QTCLOUD_PI_BASE_URL`（仓库变量，指向 qtcloud-pi 的 FC 内网 HTTP 触发器）
 
 ## 使用
 

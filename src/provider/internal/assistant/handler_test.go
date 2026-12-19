@@ -291,3 +291,56 @@ func TestAssistantValidation(t *testing.T) {
 	assertStatus(t, do(mux, http.MethodGet, "/assistant/sessions/s1/workspace/changes?workspace=daily", ""), http.StatusNotFound)
 	assertStatus(t, do(mux, http.MethodPost, "/assistant/sessions/s1/workspace/apply", `{"workspace":""}`), http.StatusBadRequest)
 }
+
+func TestAssistantWorkspaceAgentExpired(t *testing.T) {
+	mux, st, state := newAssistantEnv(t)
+
+	assertStatus(t, do(mux, http.MethodPost, "/workspaces", `{"name":"daily","title":"日常整理"}`), http.StatusCreated)
+	assertStatus(t, do(mux, http.MethodPut, "/workspaces/daily/categories/journal/artifacts/report.md", "# 报告"), http.StatusOK)
+	assertStatus(t, do(mux, http.MethodPost, "/assistant/sessions/sess-expired/messages", `{"message":"整理","workspace":"daily"}`), http.StatusOK)
+
+	readAgentID := func() string {
+		t.Helper()
+		raw, err := st.GetObject(sessionKey("sess-expired"))
+		if err != nil {
+			t.Fatalf("读取会话对象失败: %v", err)
+		}
+		var rec sessionRecord
+		if err := json.Unmarshal(raw, &rec); err != nil {
+			t.Fatalf("解析会话对象失败: %v", err)
+		}
+		return rec.AgentID
+	}
+
+	state.mu.Lock()
+	delete(state.agents, "sbx-1")
+	state.mu.Unlock()
+
+	changesRec := do(mux, http.MethodGet, "/assistant/sessions/sess-expired/workspace/changes?workspace=daily", "")
+	assertStatus(t, changesRec, http.StatusNotFound)
+	if !strings.Contains(changesRec.Body.String(), `"not_found"`) {
+		t.Fatalf("changes 404 响应异常: %s", changesRec.Body.String())
+	}
+	if got := readAgentID(); got != "" {
+		t.Fatalf("Agent 过期后会话仍保留 agentId=%q", got)
+	}
+
+	// 重新发消息会创建新的 Agent
+	assertStatus(t, do(mux, http.MethodPost, "/assistant/sessions/sess-expired/messages", `{"message":"重新开始","workspace":"daily"}`), http.StatusOK)
+	if got := readAgentID(); got != "sbx-2" {
+		t.Fatalf("重建后的 agentId = %q, want sbx-2", got)
+	}
+
+	state.mu.Lock()
+	delete(state.agents, "sbx-2")
+	state.mu.Unlock()
+
+	applyRec := do(mux, http.MethodPost, "/assistant/sessions/sess-expired/workspace/apply", `{"workspace":"daily"}`)
+	assertStatus(t, applyRec, http.StatusNotFound)
+	if !strings.Contains(applyRec.Body.String(), `"not_found"`) {
+		t.Fatalf("apply 404 响应异常: %s", applyRec.Body.String())
+	}
+	if got := readAgentID(); got != "" {
+		t.Fatalf("apply 遇到 Agent 过期后仍保留 agentId=%q", got)
+	}
+}

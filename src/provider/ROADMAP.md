@@ -1,6 +1,6 @@
 # provider ROADMAP
 
-qtcloud-work provider（`src/provider/`，Go）。当前版本 `0.1.1-alpha.3`：提供工作区与产物接口（`/workspaces`、`/workspaces/{workspace}/categories/{category}/artifacts/{artifact}`），并承接工作区对话能力——组装工作区上下文、把产物同步到 Agent 沙箱、注入资料清单、透传 qtcloud-pi 的 SSE、列出并写回产物变更。
+qtcloud-work provider（`src/provider/`，Go）。当前版本 `0.1.2-alpha.1`：提供工作区与产物接口（`/workspaces`、`/workspaces/{workspace}/categories/{category}/artifacts/{artifact}`），并承接工作区对话能力——组装工作区上下文、把产物同步到 Agent 沙箱、注入资料清单、透传 qtcloud-pi 的 SSE、列出并写回产物变更。
 接口约定与模块见 [provider 说明](README.md)；工作区对话由 qtcloud provider 经共享令牌调用。
 
 ## v0.1.1：承接工作区上下文与 qtcloud-pi 调用
@@ -14,7 +14,7 @@ qtcloud-work provider（`src/provider/`，Go）。当前版本 `0.1.1-alpha.3`�
 | assistant 会话接口 | `/assistant/sessions/{sessionId}/messages`、`DELETE /assistant/sessions/{sessionId}`、`/workspace/changes`、`/workspace/apply` | 带 `workspace` 的消息同步产物到沙箱并注入资料清单（不含正文）；SSE 透传；变更列出与写回产物；Agent 过期重建一次 |
 | 会话状态 | `assistant/sessions/<sessionId>.json` | 只保存 Agent 标识、上下文摘要与同步状态；不保存消息历史；删除会话释放 Agent |
 | 上下文与 pi 客户端 | `internal/workcontext`、`internal/pi` | 与 qtcloud provider 迁出前的语义一致（工作区模式），测试覆盖渲染、摘要、文件同步与写回 |
-| 部署接入 | `manifests/terraform/provider.tf`、`deploy-provider.yml` | FC 挂平台 VPC 访问 pi PrivateLink；注入 `QTCLOUD_PI_BASE_URL` 与 `QTCLOUD_PI_TRAFFIC_TOKEN`；超时 300 秒 |
+| 部署接入 | `manifests/terraform/provider.tf`、`deploy-provider.yml` | FC 挂平台 VPC 访问 qtcloud-pi 的 FC 内网触发器；注入 `QTCLOUD_PI_BASE_URL`；超时 300 秒；Agent 过期返回 404 并清理会话标识 |
 
 ### 不做
 

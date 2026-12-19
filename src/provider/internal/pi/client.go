@@ -17,7 +17,6 @@ import (
 // Config 是 qtcloud-pi 客户端配置。
 type Config struct {
 	BaseURL        string
-	TrafficToken   string
 	CreateTimeout  time.Duration
 	RequestTimeout time.Duration
 	HTTPClient     *http.Client
@@ -45,7 +44,6 @@ func IsNotFound(err error) bool {
 // Client 是 qtcloud-pi 的轻量 HTTP 客户端。
 type Client struct {
 	baseURL        string
-	trafficToken   string
 	createTimeout  time.Duration
 	requestTimeout time.Duration
 	httpClient     *http.Client
@@ -71,7 +69,6 @@ func NewClient(cfg Config) *Client {
 	}
 	return &Client{
 		baseURL:        baseURL,
-		trafficToken:   cfg.TrafficToken,
 		createTimeout:  createTimeout,
 		requestTimeout: requestTimeout,
 		httpClient:     httpClient,
@@ -93,9 +90,6 @@ func (c *Client) newRequest(ctx context.Context, method, path string, body any) 
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
-	}
-	if c.trafficToken != "" {
-		req.Header.Set("e2b-traffic-access-token", c.trafficToken)
 	}
 	return req, nil
 }

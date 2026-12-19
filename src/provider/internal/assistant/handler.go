@@ -332,7 +332,20 @@ func (h *Handler) syncWorkspace(ctx context.Context, rec *sessionRecord, key str
 	return nil
 }
 
+func resetSessionAgent(rec *sessionRecord) {
+	rec.AgentID = ""
+	rec.ContextKey = ""
+	rec.ContextDigest = ""
+	rec.SyncKey = ""
+	rec.SyncDigest = ""
+	rec.SyncFiles = nil
+}
+
 func writePiFailure(w http.ResponseWriter, err error) {
+	if pi.IsNotFound(err) {
+		writeError(w, http.StatusNotFound, "not_found", "会话对应的 Agent 不存在或已过期")
+		return
+	}
 	var piErr *pi.Error
 	if errors.As(err, &piErr) {
 		writeError(w, http.StatusBadGateway, "upstream_unavailable", "qtcloud-pi 调用失败: "+err.Error())
@@ -341,12 +354,21 @@ func writePiFailure(w http.ResponseWriter, err error) {
 	writeError(w, http.StatusInternalServerError, "internal_error", "工作区操作失败: "+err.Error())
 }
 
-func writeWorkspaceFailure(w http.ResponseWriter, err error) {
+func (h *Handler) writeWorkspaceFailure(w http.ResponseWriter, rec *sessionRecord, err error) {
 	switch {
 	case errors.Is(err, errSessionNotFound):
 		writeError(w, http.StatusNotFound, "not_found", "会话不存在")
 	case errors.Is(err, store.ErrNotFound):
 		writeError(w, http.StatusNotFound, "not_found", "工作区不存在")
+	case pi.IsNotFound(err):
+		if rec != nil && rec.AgentID != "" {
+			resetSessionAgent(rec)
+			if saveErr := h.saveSession(rec); saveErr != nil {
+				writeError(w, http.StatusInternalServerError, "internal_error", "保存会话失败: "+saveErr.Error())
+				return
+			}
+		}
+		writeError(w, http.StatusNotFound, "not_found", "会话对应的 Agent 不存在或已过期")
 	default:
 		writePiFailure(w, err)
 	}
@@ -602,7 +624,7 @@ func (h *Handler) getWorkspaceChanges(w http.ResponseWriter, r *http.Request) {
 	}
 	changes, err := h.computeChanges(r.Context(), rec, workspace)
 	if err != nil {
-		writeWorkspaceFailure(w, err)
+		h.writeWorkspaceFailure(w, rec, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -648,7 +670,7 @@ func (h *Handler) applyWorkspaceChanges(w http.ResponseWriter, r *http.Request) 
 	}
 	changes, err := h.computeChanges(r.Context(), rec, workspace)
 	if err != nil {
-		writeWorkspaceFailure(w, err)
+		h.writeWorkspaceFailure(w, rec, err)
 		return
 	}
 	items := make([]preparedChange, 0, len(changes))
@@ -659,7 +681,7 @@ func (h *Handler) applyWorkspaceChanges(w http.ResponseWriter, r *http.Request) 
 		}
 		content, err := h.pi.GetFile(r.Context(), rec.AgentID, change.Path)
 		if err != nil {
-			writePiFailure(w, err)
+			h.writeWorkspaceFailure(w, rec, err)
 			return
 		}
 		if len(content) > maxArtifactBytes {

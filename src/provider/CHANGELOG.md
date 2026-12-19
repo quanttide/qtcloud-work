@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.1.2-alpha.1] - 2026-12-19
+
+### Changed
+
+- 适配 qtcloud-pi 迁到 FC 按量函数：`QTCLOUD_PI_BASE_URL` 改为指向 FC 内网 HTTP 触发器，去掉服务沙箱流量令牌 `QTCLOUD_PI_TRAFFIC_TOKEN` 及 `e2b-traffic-access-token` 请求头
+- `workspace/changes` 与 `workspace/apply` 遇到 qtcloud-pi `404` 返回明确的 `404 not_found`，清理会话记录中的 `AgentID` 与同步状态；`messages` 保留 Agent 过期重建并重试一次
+- 创建 Agent 超时默认值从 120 秒调整为 180 秒，与 qtcloud-pi 冷启动和 FC 超时对齐
+- 补充 Agent 过期时文件接口与消息接口的 404 / 重建测试
+
 ## [0.1.1-alpha.3] - 2026-12-19
 
 ### Changed

@@ -64,14 +64,7 @@ variable "fc_timeout" {
 }
 
 variable "pi_base_url" {
-  description = "qtcloud-pi 服务私网基址（QTCLOUD_PI_BASE_URL），为空时不启用工作区对话能力"
+  description = "qtcloud-pi 服务内网基址（QTCLOUD_PI_BASE_URL，FC 内网 HTTP 触发器），为空时不启用工作区对话能力"
   type        = string
-  default     = ""
-}
-
-variable "pi_traffic_token" {
-  description = "qtcloud-pi 沙箱流量令牌（QTCLOUD_PI_TRAFFIC_TOKEN）；会进入 tfstate，按密钥管理"
-  type        = string
-  sensitive   = true
   default     = ""
 }

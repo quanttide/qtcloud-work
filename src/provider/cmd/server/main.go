@@ -75,8 +75,7 @@ func main() {
 		workspace.NewHandler(st, token).Register(mux)
 		piClient := pi.NewClient(pi.Config{
 			BaseURL:        env("QTCLOUD_PI_BASE_URL", ""),
-			TrafficToken:   os.Getenv("QTCLOUD_PI_TRAFFIC_TOKEN"),
-			CreateTimeout:  envDuration("QTCLOUD_PI_CREATE_TIMEOUT_SECONDS", 120*time.Second),
+			CreateTimeout:  envDuration("QTCLOUD_PI_CREATE_TIMEOUT_SECONDS", 180*time.Second),
 			RequestTimeout: envDuration("QTCLOUD_PI_REQUEST_TIMEOUT_SECONDS", 30*time.Second),
 		})
 		if piClient != nil {
