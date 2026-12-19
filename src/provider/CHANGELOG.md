@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.1-alpha.2] - 2026-12-19
+
+### Changed
+
+- 将 `0.1.1-alpha.1` 重新部署：补齐仓库变量 `QTCLOUD_PI_BASE_URL` 后重试 Terraform Apply；代码与 `0.1.1-alpha.1` 一致
+
 ## [0.1.1-alpha.1] - 2026-12-19
 
 ### Added
