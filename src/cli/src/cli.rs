@@ -20,8 +20,8 @@ pub(crate) use emit::{emit, emit_export};
 
 /// 量潮办公云 CLI —— 本地知识工作与办公云 API 的辅助入口（主要供 AI 使用）。
 ///
-/// 命令面是「资源 + 动作」：一律 `<资源> <动作> [定位]`，动作只用 list / get / create /
-/// update / delete 五个词，非 CRUD 的动作（核对、流转）保留原动词归到所属资源下。
+/// 命令面是「资源 + 动作」：一律 `<资源> <动作> [定位]`，动作用 list / get / create /
+/// update / delete 五个词；非 CRUD 动作只留白名单，清单见 `qtcloud-work help`。
 /// 本地动作按工作流的定义走：工作区根、账本与产物落点决定动作在哪跑。
 #[derive(Parser)]
 #[command(

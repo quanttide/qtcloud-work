@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `--help` 与 `help` 的动作词说明改成「五个 CRUD 词 + 白名单」，白名单按资源列出（`workspace audit`、`workflow check`、`order next` / `done`、`change apply`、`artifact move`、`auth login` / `logout` / `status`）；`order record` 是工单下的子资源，动作用 `create`。
+- `help` 末尾加术语表：工作区、类别、产物、材料、工作流、工单、封面、流水、判据、闸门。
+
 ## [0.1.1-beta.1] - 2026-12-19
 
 按一次真实任务复盘收紧命令面：chat 改为单一动作，补令牌本地配置、只读寻址与跨工作区搬运。

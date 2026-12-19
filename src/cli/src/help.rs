@@ -3,7 +3,7 @@
 //! 与 `--help` 的分工：`--help` 是某个命令的选项全集（机器生成的用法），
 //! `help` 是这份导览——先告诉你有哪些命令、各属于哪一组，再看细节。
 //! 命令面是「资源 + 动作」：按资源分组，动作只用 list / get / create / update / delete
-//! 五个词，非 CRUD 的动作（核对、流转）保留原动词归在所属资源下。
+//! 五个词，非 CRUD 动作只留白名单（见 [`guide`]）。
 
 use crate::outcome::Outcome;
 
@@ -158,8 +158,7 @@ pub fn guide() -> Outcome {
     let mut result = Outcome::new(true);
     result.lines = vec![
         "量潮工作云命令行——把知识工作做成可执行的编排。".to_string(),
-        "命令面：资源 + 动作（list / get / create / update / delete；核对、流转保留原动词）。"
-            .to_string(),
+        "命令面：资源 + 动作（list / get / create / update / delete 五个词）。".to_string(),
         String::new(),
     ];
     result.columns = vec!["组".to_string(), "命令".to_string(), "做什么".to_string()];
@@ -179,6 +178,18 @@ pub fn guide() -> Outcome {
     );
     result.lines.push(
         "令牌：`qtcloud-work auth login <令牌>` 存本地配置，或设环境变量 QTCLOUD_WORK_TOKEN；基地址 `--server` > QTCLOUD_WORK_API_BASE_URL > 默认网关。"
+            .to_string(),
+    );
+    result.lines.push(
+        "动作词：五个 CRUD 词之外只留白名单——workspace audit、workflow check、order next、order done、change apply、artifact move、auth login、auth logout、auth status；order record 是工单下的子资源，动作用 create。"
+            .to_string(),
+    );
+    result.lines.push(
+        "术语：工作区——一次工作的边界；类别——工作区内的内容分组；产物——报告与日志等落产物落点的内容；材料——data/journal 与 data/profile 下的 md。"
+            .to_string(),
+    );
+    result.lines.push(
+        "术语：工作流——过程的定义；工单——一次行程的账本；封面——工单开头写死的凭证与时刻；流水——只增不改的记录；判据——挂在步骤上的完成条件；闸门——等人类放行的判据项。"
             .to_string(),
     );
     result.lines.push("话题：`qtcloud-work help <资源>` 看它一句话要点；`qtcloud-work <命令> --help` 看全部选项。".to_string());

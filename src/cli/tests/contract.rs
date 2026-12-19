@@ -143,6 +143,16 @@ fn 导览列出全部命令() {
     }
     let bad = fix.run(false, &["help", "查无此命令"]);
     assert!(!bad.ok(), "认不出的名字该报错: {}", bad.crop());
+    assert!(
+        out.crop().contains("白名单"),
+        "导览要列出动作词白名单: {}",
+        out.crop()
+    );
+    assert!(
+        out.crop().contains("术语："),
+        "导览末尾要有术语表: {}",
+        out.crop()
+    );
 }
 
 /// 每条命令的帮助里要有例子：加命令忘了写例子，这条会红。

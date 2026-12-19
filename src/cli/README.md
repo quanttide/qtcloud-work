@@ -4,7 +4,7 @@
 
 本地文件驱动：读 YAML 与 Markdown、写记录、跑判据，不启服务、不连数据库。provider 探活（`health`）、登录（`auth`）、工作区与类别列举（`workspace list` / `category list`）、对话（`chat`）、消息（`message`）、变更（`change`）与产物读写搬运（`artifact`）走远端；其余本地动作不依赖服务。
 
-命令面是**资源 + 动作**：一律 `<资源> <动作> [定位]`，动作只用五个词 `list` / `get` / `create` / `update` / `delete`；非 CRUD 的动作（`workspace audit`、`workflow check`、`order next` / `done`、`change apply`）保留原动词，归到所属资源下。
+命令面是**资源 + 动作**：一律 `<资源> <动作> [定位]`，动作用五个词 `list` / `get` / `create` / `update` / `delete`；非 CRUD 动作只留白名单：`workspace audit`、`workflow check`、`order next` / `done`、`change apply`、`artifact move`、`auth login` / `logout` / `status`；`order record` 是工单下的子资源，动作用 `create`。
 
 ## 装与跑
 
