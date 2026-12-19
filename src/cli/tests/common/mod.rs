@@ -152,7 +152,8 @@ impl Fixture {
         let mut cmd = Command::new(bin());
         cmd.current_dir(dir)
             .args(args)
-            .env("XDG_DATA_HOME", &self.xdg);
+            .env("XDG_DATA_HOME", &self.xdg)
+            .env("XDG_CONFIG_HOME", self.xdg.join("config"));
         for (key, value) in vars {
             cmd.env(key, value);
         }

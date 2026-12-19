@@ -2,7 +2,7 @@
 
 量潮工作云命令行 —— 把知识工作做成可执行的编排：**工作流**定义干什么、**工单**记这一趟怎么走、**判据**判算不算完。
 
-本地文件驱动：读 YAML 与 Markdown、写记录、跑判据，不启服务、不连数据库。provider 探活（`health`）、对话（`chat`）、消息（`message`）、变更（`change`）与产物读写（`artifact`）走远端；其余本地动作不依赖服务。
+本地文件驱动：读 YAML 与 Markdown、写记录、跑判据，不启服务、不连数据库。provider 探活（`health`）、登录（`auth`）、工作区与类别列举（`workspace list` / `category list`）、对话（`chat`）、消息（`message`）、变更（`change`）与产物读写搬运（`artifact`）走远端；其余本地动作不依赖服务。
 
 命令面是**资源 + 动作**：一律 `<资源> <动作> [定位]`，动作只用五个词 `list` / `get` / `create` / `update` / `delete`；非 CRUD 的动作（`workspace audit`、`workflow check`、`order next` / `done`、`change apply`）保留原动词，归到所属资源下。
 
@@ -19,17 +19,21 @@ qtcloud-work --help
 | 组 | 命令 | 说明 |
 | :-- | :-- | :-- |
 | 文档 | `document list [<名字>] [--show]` | 不给名字按资产类别列全部条目；给名字按名找文档（`--show` 连正文） |
-| 工作区 | `workspace audit [--make]`、`material list [<路径>…]` | 审计资产表与工作区；列材料的四字段与阶段 |
+| 工作区 | `workspace list`、`workspace audit [--make]`、`material list [<路径>…]` | 列 provider 工作区；审计本地资产表与工作区；列材料的四字段与阶段 |
+| 类别 | `category list [--workspace <工作区>]` | 列 provider 工作区内的类别 |
 | 工作流 | `workflow create / list / get / check` | 定义是 YAML；`create --from` 导入、`get --out` 导出；`check` 核对判据里的路径与描述提到的小节 |
 | 工单 | `order create / get / list / next / done / delete`、`order record create` | 开单、看全貌、走一步、闸门放行、日志收叙事、销白纸 |
-| 对话 | `chat create / list / get / delete` | provider 的 `/chat*` 接口；需设环境变量 `QTCLOUD_WORK_TOKEN`，`--server` 另指基地址 |
+| 对话 | `chat <消息> [--workspace <工作区>]` | 新建对话并发第一条消息（SSE 流式）；需令牌，`--server` 另指基地址 |
+| 登录 | `auth login / logout / status` | 保存或查看 provider 访问令牌；令牌存本地配置，环境变量 `QTCLOUD_WORK_TOKEN` 优先 |
 | 消息 | `message list / create` | 消息历史与流式发言；需设环境变量 `QTCLOUD_WORK_TOKEN` |
 | 变更 | `change list / apply` | 对话写下的工作区变更：列与写回（`--dry-run` 只列不写）；需设环境变量 `QTCLOUD_WORK_TOKEN` |
-| 产物 | `artifact list / get / create / update / delete` | provider 的工作区产物接口：列元信息、读正文、新建、整份替换（`--if-match`）、删除；需设环境变量 `QTCLOUD_WORK_TOKEN` |
+| 产物 | `artifact list / get / create / update / move / delete` | provider 的工作区产物接口：列元信息、读正文、新建、整份替换（`--if-match`）、跨工作区搬运（`--to`）、删除；需令牌 |
 | 导览 | `help [<话题>]` | 按用途列出命令；给了话题说那一条要点 |
 | 探活 | `health` | `GET /health`，`--json` 透传服务端响应 |
 
 全局四处位置，装载顺序 命令行 > 环境变量 `QTCLOUD_WORK_ROOT`（根）> 缺省：`--root` 工作区根（缺省往上找第二大脑）、`--data` 账本（缺省 `$XDG_DATA_HOME/qtcloud-work/workspaces/<工作区键>/`）、`--workflows` 工作流目录（缺省跟在账本里）、`--artifacts` 产物落点（缺省 `<工作区根>/artifacts/`）。写动作支持 `--dry-run`；每个动作支持 `--json` 与 `--out <文件>`（`workflow get --out` 例外：那里的 `--out` 是导出落点本身）。
+
+令牌：优先取环境变量 `QTCLOUD_WORK_TOKEN`；没设时读本地配置 `$XDG_CONFIG_HOME/qtcloud-work/config.yaml`（缺省 `$HOME/.config/qtcloud-work/config.yaml`），用 `qtcloud-work auth login <令牌>` 保存。基地址：`--server` > 环境变量 `QTCLOUD_WORK_API_BASE_URL` > 默认网关 `https://api.quanttide.com/qtcloud-work`。远端寻址链是“工作区 → 类别 → 产物”（`workspace list` → `category list` → `artifact list`），跨工作区搬运用 `artifact move --to <目标工作区>`。
 
 ## 数据怎么放
 

@@ -7,6 +7,7 @@ mod catalog;
 mod chat;
 mod cli;
 mod clock;
+mod config;
 mod criterion;
 mod error;
 mod events;

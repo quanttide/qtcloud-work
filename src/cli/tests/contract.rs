@@ -39,10 +39,12 @@ fn 子命令清单是契约() {
     let want = [
         "document",
         "workspace",
+        "category",
         "material",
         "workflow",
         "order",
         "chat",
+        "auth",
         "message",
         "change",
         "artifact",
@@ -72,10 +74,12 @@ fn 导览按资源到动作的写法() {
     let resources = [
         "document",
         "workspace",
+        "category",
         "material",
         "workflow",
         "order",
         "chat",
+        "auth",
         "message",
         "change",
         "artifact",
@@ -84,7 +88,7 @@ fn 导览按资源到动作的写法() {
     ];
     let actions = [
         "list", "get", "create", "update", "delete", "audit", "check", "next", "done", "apply",
-        "record",
+        "record", "login", "logout", "status", "move",
     ];
     let mut rows = 0;
     for line in out.stdout().lines() {
@@ -99,8 +103,8 @@ fn 导览按资源到动作的写法() {
             resources.contains(&resource),
             "导览里的资源名认不得：{line}"
         );
-        // health / help 是单条命令，没有动作词。
-        if resource != "health" && resource != "help" {
+        // health / help / chat 是单条命令，没有动作词。
+        if !matches!(resource, "health" | "help" | "chat") {
             let Some(action) = words.next() else {
                 continue;
             };
@@ -123,10 +127,12 @@ fn 导览列出全部命令() {
     for name in [
         "document",
         "workspace",
+        "category",
         "material",
         "workflow",
         "order",
         "chat",
+        "auth",
         "message",
         "change",
         "artifact",
@@ -146,10 +152,12 @@ fn 每条命令的帮助都有例子() {
     for name in [
         "document",
         "workspace",
+        "category",
         "material",
         "workflow",
         "order",
         "chat",
+        "auth",
         "message",
         "change",
         "artifact",

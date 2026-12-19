@@ -1,18 +1,28 @@
-//! 对话那一组的子命令分派：令牌装载与工作区名解析在入口层，四个动作为建、列、看、删。
+//! 对话那一组的子命令分派：单一动作——新建对话并发第一条消息。
 
 use super::super::{ChatCommand, Cli, emit};
-use super::remote::connect;
+use super::remote::{connect, locate};
 use crate::chat;
+use crate::outcome::Outcome;
+use crate::remote::resolve_workspace_optional;
 
 pub(crate) fn chat(args: &ChatCommand, cli: &Cli) -> i32 {
     let client = match connect(cli) {
         Ok(client) => client,
         Err(code) => return code,
     };
-    match args {
-        ChatCommand::Create { title } => emit(chat::create(&client, title.as_deref()), cli),
-        ChatCommand::List => emit(chat::list(&client), cli),
-        ChatCommand::Get { conversation } => emit(chat::show(&client, conversation), cli),
-        ChatCommand::Delete { conversation } => emit(chat::delete(&client, conversation), cli),
-    }
+    let workspace = match resolve_workspace_optional(&locate(cli), args.workspace.as_deref()) {
+        Ok(workspace) => workspace,
+        Err(error) => return emit(Outcome::lines(false, vec![error]), cli),
+    };
+    emit(
+        chat::chat(
+            &client,
+            &args.message,
+            workspace.as_deref(),
+            !cli.json,
+            cli.dry_run,
+        ),
+        cli,
+    )
 }

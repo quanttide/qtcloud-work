@@ -1,53 +1,34 @@
 # cli 开发指南
 
-记录一次真实任务暴露的 CLI 问题：任务是在两个工作区之间移动文档。问题按严重程度排列，内容已按当前实现（`src/cli`，0.1.1-alpha.3）复核。
+CLI 的设计边界与一轮真实任务复盘后的处理结果。源码在 `src/cli`，命令参考在 `src/cli/docs/api-references/`。
 
-## 任务卡点
+## 命令面原则
 
-### 任务缺少直接动作且已有能力不可发现
+- 资源 + 动作：一律 `<资源> <动作> [定位]`；动作只用 `list` / `get` / `create` / `update` / `delete` 五个词，非 CRUD 动作保留原动词归到所属资源下。
+- `chat` 是单一动作：`chat <消息> [--workspace <工作区>]` 新建对话并发第一条消息，不做对话的增删改查。`health` 与 `help` 也是单条命令。
 
-命令面围绕单工作区的资源读写展开，没有 move、copy、transfer 一类动作，也没有组织（org）资源，因此不存在“某组织下有哪些工作区”的命令。provider 侧工作区的内容也无法从头列出：`document list` 列的是本地资产表条目，不是云端工作区内容；`artifact list` 必须先给出类别，而命令面没有列工作区与列类别的只读命令。
+后续消息用 `message create`，历史用 `message list`，变更用 `change`。
+- 跨工作区搬运直接走 `artifact move <类别>/<产物> --to <目标工作区>`，不进入单区的对话模型。
+- 写动作支持 `--dry-run`；`--json` 结果信封与退出码 0 / 1 是契约，只加不改。
 
-跨工作区搬运的能力其实已经存在：`artifact` 五个子命令都支持 `--workspace`，`artifact get` → `artifact create` → `artifact delete` 可以手工完成搬运。但实测中另一个 AI 完全没有找到 `--workspace`，并据此判断五个子命令都不支持。能力可执行却找不到入口，这是严重的易用性问题，不能只看命令是否存在。
+## 寻址与令牌
 
-建议方向：一方面补工作区列表与类别列表这类远端只读命令，为跨工作区搬运补明确的动作或配方，并说明非原子搬运的失败恢复；另一方面让已有能力可发现——在导览、示例与接口参考里显式覆盖跨工作区用法，并核对安装版本的帮助是否与源码一致。
+远端寻址链是“工作区 → 类别 → 产物”：`workspace list` → `category list --workspace <工作区>` → `artifact list <类别> --workspace <工作区>` → `artifact get`。当前 provider 与 CLI 都没有组织（org）层，工作区直接挂在账号下。
 
-### 跨区动作与对话模型错配
+令牌优先级：环境变量 `QTCLOUD_WORK_TOKEN` > 本地配置 `$XDG_CONFIG_HOME/qtcloud-work/config.yaml`（缺省 `$HOME/.config/qtcloud-work/config.yaml`）。令牌用 `auth login <令牌>` 保存，文件权限在 Unix 下为 0600；`auth logout` 清除；`auth status` 只报来源与基地址，不回显令牌。基地址优先级：`--server` > `QTCLOUD_WORK_API_BASE_URL` > 默认网关。
 
-chat 的模型是一个对话加一个 `--workspace` 工作区，搬运却跨两个工作区。消息发给哪个工作区、产生的变更落在哪个工作区、`change apply` 是否要对两个工作区各跑一次，从命令表面推不出来。
+## 已处理的问题
 
-建议方向：明确跨工作区操作的语义；或者提供与对话无关的直接搬运命令，不把跨区动作硬塞进单区对话模型。
+0.1.1-beta.1 按这次复盘处理了以下问题：
 
-### 令牌管理缺失
+- 任务缺少直接动作且已有能力不可发现：补 `artifact move`、`workspace list`、`category list`，并把跨工作区搬运写进导览、README 与接口参考。
+- 令牌管理缺失：补 `auth login / logout / status` 与本地配置，远端命令未设环境变量时也能读到令牌；缺令牌的错误同时给出 `auth login` 与 `export` 两种修法。
+- 帮助文档路径不一致：命令帮助统一指向 `src/cli/docs/api-references/<资源>.md`，与仓库实际目录一致。
+- 只读探路缺位：`workspace list` 与 `category list` 可在写路径之前验证连接、查看可见工作区与内容分组。
+- 概念歧义：帮助、README 与接口参考写明没有 org 层，并给出“工作区 → 类别 → 产物”的寻址链。
 
-`chat`、`message`、`change`、`artifact` 只从环境变量 `QTCLOUD_WORK_TOKEN` 取令牌，没有登录或令牌管理子命令，也不读取配置文件。令牌没有获取入口，设一次也留不住，新 shell 即失效。对比同类工具（arkcli 的 `auth login`、lark-cli 的授权流程），这里缺了一整块。
+## 未纳入本轮
 
-建议方向：补令牌子命令或配置文件读取，让令牌能落到可复用的本地配置；缺令牌时的错误提示已经给出要设的环境变量与修法，可在此基础上补获取与保存路径。
-
-### 帮助指向的文档路径与仓库不一致
-
-命令帮助统一写“细节看 `docs/api-references/<资源>.md`”，但仓库根 `docs/api-references/` 下只有 `lite.md`，CLI 的接口参考实际在 `src/cli/docs/api-references/`。从仓库根按帮助里的路径找不到这些文件，安装后的二进制也不带文档。工作区手册引用的 `from-default-to-domain.md` 在另一个仓，本地没有。
-
-建议方向：统一帮助里的文档路径，或让帮助与文档同仓可达；跨仓引用的文档给出可访问位置。
-
-### 缺少带令牌的只读探路命令
-
-`health` 不需要令牌就能探活，但设上令牌以后，没有“列出我可见的工作区与内容”这样的只读第一步。第一条真命令只能从 `chat create` 进入写路径，发现成本全靠猜。
-
-建议方向：补一组带令牌的只读命令，至少覆盖列工作区、列类别与列产物，作为连接配置后的第一步验证。
-
-### 组织与工作区的概念歧义
-
-“quanttide-founder 组织的工作区”在第一次理解时被当成本地第二大脑。CLI 与 provider 都没有组织这一层资源，`workspace` 与 `document` 的例子也全是本地语境，组织、工作区与内容之间的寻址链在帮助里没有出现。
-
-建议方向：先在文档和帮助里写清楚当前的寻址模型，以及组织是否属于本产品范围；若引入组织层，再补对应命令与字段。
-
-## 现有可用之处
-
-- `health` 免令牌探活；
-- 全局 `--dry-run`，`change apply --dry-run` 支持写回预演；
-- 缺令牌的报错直接给出要设的环境变量与修法。
-
-## 下一步
-
-先解令牌管理，再按 `chat create` → `message create`（说明搬运指令）→ `change list --dry-run` → `change apply` 走通主路径；跨工作区语义需要同步确认。
+- 组织（org）层：provider 与 CLI 都没有这层资源，是否引入需要先定模型再补命令。
+- `change` 保持单工作区语义；跨工作区搬运由 `artifact move` 承担，`change apply` 不做跨区编排。
+- CLI 仍用 `X-Qtcloud-Work-Token` 静态令牌头；provider 鉴权迁到身份云服务 JWT 的部分另案跟进。

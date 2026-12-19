@@ -33,6 +33,26 @@ pub(crate) fn artifact(args: &ArtifactCommand, cli: &Cli) -> i32 {
         } => write_target(&client, target, workspace, cli, |client, name, parsed| {
             remote::put(client, name, parsed, file, if_match.as_deref(), cli.dry_run)
         }),
+        ArtifactCommand::Move {
+            target,
+            workspace,
+            to,
+        } => {
+            let parsed = match remote::parse_target(target) {
+                Ok(parsed) => parsed,
+                Err(error) => return emit(Outcome::lines(false, vec![error]), cli),
+            };
+            let destination = to.trim();
+            if destination.is_empty() {
+                return emit(
+                    Outcome::lines(false, vec!["要给目标工作区：--to <目标工作区>".to_string()]),
+                    cli,
+                );
+            }
+            with_workspace(cli, workspace, |name| {
+                remote::move_artifact(&client, name, destination, &parsed, cli.dry_run)
+            })
+        }
         ArtifactCommand::Delete { target, workspace } => {
             write_target(&client, target, workspace, cli, |client, name, parsed| {
                 remote::remove(client, name, parsed, cli.dry_run)

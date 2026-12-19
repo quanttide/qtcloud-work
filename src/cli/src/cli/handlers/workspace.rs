@@ -1,6 +1,7 @@
 //! 工作区与导览那一组的子命令分派：文档（列与找）、工作区审计、材料、导览、探活。
 
 use super::super::{Cli, DocumentCommand, MaterialCommand, WorkspaceCommand, emit};
+use super::remote::connect;
 use crate::artifact;
 use crate::audit;
 use crate::catalog;
@@ -51,9 +52,16 @@ pub(crate) fn document(args: &DocumentCommand, cli: &Cli) -> i32 {
     }
 }
 
-/// 工作区：审计资产表与工作区（核对动作，保留 audit 一词）。
+/// 工作区：列 provider 上的工作区，或审计本地资产表与工作区。
 pub(crate) fn workspace(args: &WorkspaceCommand, cli: &Cli) -> i32 {
     match args {
+        WorkspaceCommand::List => {
+            let client = match connect(cli) {
+                Ok(client) => client,
+                Err(code) => return code,
+            };
+            emit(crate::remote::list_workspaces(&client), cli)
+        }
         WorkspaceCommand::Audit { make } => audit(*make, cli),
     }
 }

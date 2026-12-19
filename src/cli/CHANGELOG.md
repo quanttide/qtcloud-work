@@ -4,6 +4,27 @@
 
 ## [Unreleased]
 
+## [0.1.1-beta.1] - 2026-12-19
+
+按一次真实任务复盘收紧命令面：chat 改为单一动作，补令牌本地配置、只读寻址与跨工作区搬运。
+
+### Changed
+
+- `chat` 从四个 CRUD 动作（create / list / get / delete）改成单一动作：`chat <消息> [--workspace <工作区>]`，新建对话并发第一条消息，SSE 流式印回复；对话标识印在标准错误，`--json` 的 `data` 给 `{conversation, reply}`；支持 `--dry-run`。后续消息继续用 `message create`，历史用 `message list`，变更用 `change`。
+- 命令帮助里的接口参考路径从 `docs/api-references/<资源>.md` 改为 `src/cli/docs/api-references/<资源>.md`，与仓库实际目录一致。
+- 令牌装载改为环境变量 `QTCLOUD_WORK_TOKEN` 优先、本地配置文件兜底；缺令牌的报错同时给出 `auth login` 与 `export` 两种修法。
+
+### Added
+
+- `auth login <令牌>` / `auth logout` / `auth status`：把访问令牌保存到 `$XDG_CONFIG_HOME/qtcloud-work/config.yaml`（缺省 `$HOME/.config/qtcloud-work/config.yaml`，Unix 0600）；`status` 只报来源与基地址，不回显令牌。
+- `workspace list`：`GET /workspaces`，列 provider 上可见的工作区；`category list [--workspace <工作区>]`：`GET /workspaces/{workspace}/categories`，列工作区内的类别。两者与 `artifact list` 构成“工作区 → 类别 → 产物”只读寻址链；当前没有 org 层。
+- `artifact move <类别>/<产物> [--workspace <源工作区>] --to <目标工作区>`：跨工作区搬运，先读源、确认目标不存在、写目标再删源；目标已存在报错不覆盖；删源失败时说明两边状态；支持 `--dry-run`；跨区搬运不再塞进单区对话模型。
+- 接口参考新增 `docs/api-references/auth.md` 与 `category.md`，更新 `chat.md`、`workspace.md`、`artifact.md`、`health.md`（`/healthz` 路径修正）与索引；测试新增 `tests/auth.rs`，`tests/chat.rs` / `tests/artifact.rs` / `tests/contract.rs` 覆盖单一 chat、令牌配置、工作区与类别列举、跨工作区搬运。
+
+### Removed
+
+- `chat create` / `chat list` / `chat get` / `chat delete` 四个对话管理动作从 CLI 移除；对话记录管理由 Lite 与 provider 接口承担，命令行只保留单一 `chat` 动作。
+
 ## [0.1.1-alpha.3] - 2026-12-19
 
 命令面从动词式换代成「资源 + 动作」：一律 `<资源> <动作> [定位]`，动作只用五个词 `list` / `get` / `create` / `update` / `delete`；非 CRUD 的动作（核对、流转）保留原动词，归到所属资源下。旧名不留别名（alpha 期一次改净）。`--json` 结果信封（`ok` / `lines` / `columns` / `rows` / `data`）、退出码（0 通过 / 1 运行错误）、`--dry-run` 语义、四处位置装载与 `--server` / 令牌环境变量语义一律不动，业务逻辑不变。

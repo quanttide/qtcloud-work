@@ -10,8 +10,9 @@ mod handlers;
 
 use clap::Parser;
 use commands::{
-    ArtifactCommand, ChangeCommand, ChatCommand, Command, DocumentCommand, MaterialCommand,
-    MessageCommand, OrderCommand, RecordCommand, WorkflowCommand, WorkspaceCommand,
+    ArtifactCommand, AuthCommand, CategoryCommand, ChangeCommand, ChatCommand, Command,
+    DocumentCommand, MaterialCommand, MessageCommand, OrderCommand, RecordCommand, WorkflowCommand,
+    WorkspaceCommand,
 };
 use std::path::PathBuf;
 
@@ -83,6 +84,8 @@ fn run(cli: &Cli) -> i32 {
         Command::Workflow(command) => handlers::workflow(command, cli),
         Command::Order(command) => handlers::order(command, cli),
         Command::Chat(command) => handlers::chat(command, cli),
+        Command::Category(command) => handlers::category(command, cli),
+        Command::Auth(command) => handlers::auth(command, cli),
         Command::Message(command) => handlers::message(command, cli),
         Command::Change(command) => handlers::change(command, cli),
         Command::Artifact(command) => handlers::artifact(command, cli),

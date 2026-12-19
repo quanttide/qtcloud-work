@@ -6,7 +6,7 @@ use clap::Subcommand;
 pub(crate) enum DocumentCommand {
     /// 不给名字按资产类别列全部条目；给名字按名找文档
     #[command(
-        after_help = "例子：\n  qtcloud-work document list\n  qtcloud-work document list 材料\n  qtcloud-work document list 材料 --show\n细节看 docs/api-references/document.md"
+        after_help = "例子：\n  qtcloud-work document list\n  qtcloud-work document list 材料\n  qtcloud-work document list 材料 --show\n细节看 src/cli/docs/api-references/document.md"
     )]
     List {
         /// 要找的名字；不给就按资产类别列工作区里的全部条目

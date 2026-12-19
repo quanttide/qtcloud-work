@@ -1,8 +1,9 @@
 //! provider 公共请求层：令牌装载、基地址与 JSON / 正文请求。
 //!
 //! 基地址沿用 [`crate::health::resolve_base`]（`--server` > 环境变量
-//! `QTCLOUD_WORK_API_BASE_URL` > 默认网关）；令牌取环境变量 `QTCLOUD_WORK_TOKEN`，
-//! 放在 `X-Qtcloud-Work-Token` 头里。缺令牌当场报，不静默退回本地。
+//! `QTCLOUD_WORK_API_BASE_URL` > 默认网关）；令牌优先取环境变量 `QTCLOUD_WORK_TOKEN`，
+//! 没设再读本地配置（`auth login` 保存），放在 `X-Qtcloud-Work-Token` 头里。
+//! 缺令牌当场报，不静默退回本地。
 
 use super::error::failure;
 use crate::health::resolve_base;
@@ -12,14 +13,27 @@ use std::io::Read;
 /// 令牌环境变量名。
 pub const TOKEN_ENV: &str = "QTCLOUD_WORK_TOKEN";
 
-/// 读令牌：缺或空白就报错，给出该设哪个环境变量与敲什么。
+/// 读令牌：环境变量优先，没设再读本地配置；两者都没有就报错，给出两条修法。
 pub fn resolve_token() -> Result<String, String> {
-    match std::env::var(TOKEN_ENV) {
-        Ok(value) if !value.trim().is_empty() => Ok(value.trim().to_string()),
-        _ => Err(format!(
-            "缺令牌：环境变量 {TOKEN_ENV} 没设——先 `export {TOKEN_ENV}=<provider 共享令牌>` 再跑（请求头 X-Qtcloud-Work-Token 取它的值）"
-        )),
+    if let Ok(value) = std::env::var(TOKEN_ENV)
+        && !value.trim().is_empty()
+    {
+        return Ok(value.trim().to_string());
     }
+    let config = crate::config::load()?;
+    if let Some(token) = config
+        .token
+        .as_deref()
+        .map(str::trim)
+        .filter(|token| !token.is_empty())
+    {
+        return Ok(token.to_string());
+    }
+    let file = crate::config::path();
+    Err(format!(
+        "缺令牌：环境变量 {TOKEN_ENV} 没设，配置文件 {} 里也没有——先 `qtcloud-work auth login <令牌>` 保存，或 `export {TOKEN_ENV}=<provider 令牌>` 再跑（请求头 X-Qtcloud-Work-Token 取它的值）",
+        file.display()
+    ))
 }
 
 /// 远端客户端：基地址 + 令牌。

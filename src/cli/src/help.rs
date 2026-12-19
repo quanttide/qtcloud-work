@@ -22,9 +22,14 @@ const GROUPS: &[(&str, &[(&str, &str)])] = &[
     (
         "工作区",
         &[
+            ("workspace list", "列出 provider 上可见的工作区"),
             ("workspace audit [--make]", "审计资产表与工作区"),
             ("material list [<路径>…]", "材料的四字段与阶段"),
         ],
+    ),
+    (
+        "类别（provider）",
+        &[("category list [--workspace 工作区]", "列工作区内的类别")],
     ),
     (
         "工作流（定义侧）",
@@ -59,11 +64,17 @@ const GROUPS: &[(&str, &[(&str, &str)])] = &[
     ),
     (
         "对话（provider）",
+        &[(
+            "chat <消息> [--workspace 工作区]",
+            "新建对话并发一条消息（SSE 流式）",
+        )],
+    ),
+    (
+        "登录（provider）",
         &[
-            ("chat create --title <标题>", "新建对话"),
-            ("chat list", "列出对话"),
-            ("chat get <对话>", "看对话信息"),
-            ("chat delete <对话>", "删除对话"),
+            ("auth login <令牌>", "保存访问令牌到本地配置"),
+            ("auth logout", "清除本地保存的令牌"),
+            ("auth status", "查看令牌与基地址配置"),
         ],
     ),
     (
@@ -109,6 +120,10 @@ const GROUPS: &[(&str, &[(&str, &str)])] = &[
                 "整份替换产物（--dry-run 只说不传）",
             ),
             (
+                "artifact move <类别>/<产物> --to <目标工作区> [--workspace 源工作区]",
+                "把产物从源工作区移到目标工作区",
+            ),
+            (
                 "artifact delete <类别>/<产物> [--workspace 工作区]",
                 "删除产物（幂等，回 204）",
             ),
@@ -129,7 +144,7 @@ pub fn topic(name: &str) -> Option<Vec<String>> {
                 return Some(vec![
                     format!("{usage}——{what}（{group}）"),
                     format!(
-                        "细则看 `qtcloud-work {name} --help`，契约看 docs/api-references/{name}.md"
+                        "细则看 `qtcloud-work {name} --help`，契约看 src/cli/docs/api-references/{name}.md"
                     ),
                 ]);
             }
@@ -160,6 +175,10 @@ pub fn guide() -> Outcome {
     }
     result.lines.push(
         "四处位置：--root 工作区 / --data 账本 / --workflows 工作流目录 / --artifacts 产物落点（缺省见 `--help`）。"
+            .to_string(),
+    );
+    result.lines.push(
+        "令牌：`qtcloud-work auth login <令牌>` 存本地配置，或设环境变量 QTCLOUD_WORK_TOKEN；基地址 `--server` > QTCLOUD_WORK_API_BASE_URL > 默认网关。"
             .to_string(),
     );
     result.lines.push("话题：`qtcloud-work help <资源>` 看它一句话要点；`qtcloud-work <命令> --help` 看全部选项。".to_string());

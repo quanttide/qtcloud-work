@@ -4,6 +4,8 @@
 //! 一个资源一组：文档 / 工作区（含材料）/ 工作流 / 工单 / 对话 / 消息 / 变更 / 产物。
 
 mod artifact;
+mod auth;
+mod category;
 mod change;
 mod chat;
 mod command;
@@ -12,6 +14,8 @@ mod remote;
 mod workspace;
 
 pub(crate) use artifact::artifact;
+pub(crate) use auth::auth;
+pub(crate) use category::category;
 pub(crate) use change::change;
 pub(crate) use chat::chat;
 pub(crate) use command::{order, workflow};

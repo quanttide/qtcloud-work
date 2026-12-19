@@ -645,3 +645,132 @@ fn delete动作与预演() {
     assert_eq!(requests[0].method, "DELETE");
     assert_eq!(requests[0].target, PATH);
 }
+
+#[test]
+fn workspace_list列出provider工作区() {
+    let fix = Fixture::new("workspace-list");
+    let provider = FakeProvider::start(|request| {
+        if request.method == "GET" && request.target == "/workspaces" {
+            Reply::json(
+                200,
+                json!({"workspaces":[{"id":"w1","name":"daily","title":"日报","description":"每天整理","created_at":"2026-12-19T00:00:00Z","updated_at":"2026-12-19T10:00:00Z"}]}),
+            )
+        } else {
+            Reply::json(404, json!({"error":{"code":"not_found","message":"没有"}}))
+        }
+    });
+
+    let out = run_artifact(&fix, &provider.base, &["workspace", "list", "--json"]);
+    assert!(out.ok(), "{}", out.crop());
+    let payload: Json = serde_json::from_str(out.stdout().trim()).expect("workspace list JSON");
+    assert_eq!(payload["data"]["workspaces"][0]["name"], "daily");
+    let requests = provider.requests();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0].method, "GET");
+    assert_eq!(requests[0].target, "/workspaces");
+    assert_eq!(header(&requests[0], "X-Qtcloud-Work-Token"), "test-token");
+}
+
+#[test]
+fn category_list列工作区类别() {
+    let fix = Fixture::new("category-list");
+    write_identity(&fix, "daily");
+    let provider = FakeProvider::start(|request| {
+        if request.method == "GET" && request.target == "/workspaces/daily/categories" {
+            Reply::json(
+                200,
+                json!({"categories":[{"name":"journal"},{"name":"report"}]}),
+            )
+        } else {
+            Reply::json(404, json!({"error":{"code":"not_found","message":"没有"}}))
+        }
+    });
+
+    let out = run_artifact(&fix, &provider.base, &["category", "list"]);
+    assert!(out.ok(), "{}", out.crop());
+    assert!(out.stdout().contains("journal"), "{}", out.crop());
+    assert!(out.stdout().contains("report"), "{}", out.crop());
+    let requests = provider.requests();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0].target, "/workspaces/daily/categories");
+}
+
+#[test]
+fn artifact_move跨工作区搬运与预演() {
+    let fix = Fixture::new("artifact-move");
+    write_identity(&fix, "daily");
+    let provider = FakeProvider::start(|request| {
+        match (request.method.as_str(), request.target.as_str()) {
+            ("GET", PATH) => Reply::body(200, CONTENT, "\"e1\""),
+            ("GET", "/workspaces/archive/categories/report/artifacts/review-ui-shot-v2.md") => {
+                Reply::json(
+                    404,
+                    json!({"error":{"code":"not_found","message":"产物不存在"}}),
+                )
+            }
+            ("PUT", "/workspaces/archive/categories/report/artifacts/review-ui-shot-v2.md") => {
+                Reply::json(
+                    200,
+                    json!({"name":"review-ui-shot-v2.md","size":CONTENT.len(),"etag":"\"e2\"","updatedAt":"2026-12-19T10:00:00Z"}),
+                )
+            }
+            ("DELETE", PATH) => Reply::json(204, json!({})),
+            _ => Reply::json(404, json!({"error":{"code":"not_found","message":"没有"}})),
+        }
+    });
+
+    let dry = run_artifact(
+        &fix,
+        &provider.base,
+        &[
+            "artifact",
+            "move",
+            "report/review-ui-shot-v2.md",
+            "--to",
+            "archive",
+            "--dry-run",
+        ],
+    );
+    assert!(dry.ok(), "{}", dry.crop());
+    assert!(dry.crop().contains("预演"), "{}", dry.crop());
+    assert!(provider.requests().is_empty(), "--dry-run 不该发请求");
+
+    let moved = run_artifact(
+        &fix,
+        &provider.base,
+        &[
+            "artifact",
+            "move",
+            "report/review-ui-shot-v2.md",
+            "--to",
+            "archive",
+        ],
+    );
+    assert!(moved.ok(), "{}", moved.crop());
+    assert!(moved.crop().contains("已移动产物"), "{}", moved.crop());
+    let requests = provider.requests();
+    assert_eq!(requests.len(), 4, "读源、看目标、写目标、删源");
+    assert_eq!(
+        (requests[0].method.as_str(), requests[0].target.as_str()),
+        ("GET", PATH)
+    );
+    assert_eq!(
+        (requests[1].method.as_str(), requests[1].target.as_str()),
+        (
+            "GET",
+            "/workspaces/archive/categories/report/artifacts/review-ui-shot-v2.md"
+        )
+    );
+    assert_eq!(
+        (requests[2].method.as_str(), requests[2].target.as_str()),
+        (
+            "PUT",
+            "/workspaces/archive/categories/report/artifacts/review-ui-shot-v2.md"
+        )
+    );
+    assert_eq!(requests[2].body, CONTENT);
+    assert_eq!(
+        (requests[3].method.as_str(), requests[3].target.as_str()),
+        ("DELETE", PATH)
+    );
+}

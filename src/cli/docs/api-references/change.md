@@ -7,7 +7,7 @@ qtcloud-work [--server <基地址>] change list <对话> [--workspace <工作区
 qtcloud-work [--server <基地址>] change apply <对话> [--workspace <工作区>]
 ```
 
-基地址优先级 `--server` > 环境变量 `QTCLOUD_WORK_API_BASE_URL` > 默认网关 `https://api.quanttide.com/qtcloud-work`（与 [`health`](health.md) 共用）。令牌取环境变量 `QTCLOUD_WORK_TOKEN`，放在请求头 `X-Qtcloud-Work-Token`；缺令牌时 `change` 一组退出码非 0，标准错误写明要设哪个环境变量，不静默退回本地。
+基地址优先级 `--server` > 环境变量 `QTCLOUD_WORK_API_BASE_URL` > 默认网关 `https://api.quanttide.com/qtcloud-work`（与 [`health`](health.md) 共用）。令牌优先取环境变量 `QTCLOUD_WORK_TOKEN`，没设再读本地配置（[`auth login`](auth.md) 保存），放在请求头 `X-Qtcloud-Work-Token`；缺令牌时 `change` 一组退出码非 0，标准错误写明环境变量与修法，不静默退回本地。
 
 ## 动作
 

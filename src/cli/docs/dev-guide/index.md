@@ -14,8 +14,9 @@ src/
 ├── adapters/      适配：边界外（pi 起进程、读回）
 ├── workers/       适配：交给智能体的执行器（agent 造数据、判、记）
 ├── health.rs      适配：provider 探活
-├── remote/        适配：provider 公共请求层（基址、令牌、请求与错误映射）与产物读写
-├── chat/          适配：provider 对话 / 消息 / 变更三组动作（走 remote 公共请求层）
+├── config.rs      适配：本地配置（访问令牌）
+├── remote/        适配：provider 公共请求层（基址、令牌、请求与错误映射）、工作区/类别列举与产物读写搬运
+├── chat/          适配：provider 对话单一动作 / 消息 / 变更（走 remote 公共请求层）
 ├── events.rs      适配：领域事件落 JSONL（事件名与负载由各聚合定）
 ├── outcome.rs     领域模型：结果信封
 ├── criterion/     领域模型：判据（模型 / 读法 / 翻成要跑什么）

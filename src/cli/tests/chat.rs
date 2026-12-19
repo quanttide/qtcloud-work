@@ -43,13 +43,6 @@ impl Reply {
             body: body.to_string(),
         }
     }
-    fn empty(status: u16) -> Self {
-        Reply {
-            status,
-            content_type: "application/json".to_string(),
-            body: String::new(),
-        }
-    }
 }
 
 struct FakeProvider {
@@ -239,9 +232,10 @@ fn 缺令牌时退出非零并写明环境变量() {
     let output = Command::new(bin())
         .current_dir(&fix.root)
         .env("XDG_DATA_HOME", &fix.xdg)
+        .env("XDG_CONFIG_HOME", fix.xdg.join("config"))
         .env_remove("QTCLOUD_WORK_TOKEN")
         .env_remove("QTCLOUD_WORK_API_BASE_URL")
-        .args(["--server", &provider.base, "chat", "list"])
+        .args(["--server", &provider.base, "chat", "你好"])
         .output()
         .expect("跑 qtcloud-work");
     assert_ne!(output.status.code(), Some(0), "缺令牌该退出非 0");
@@ -250,60 +244,59 @@ fn 缺令牌时退出非零并写明环境变量() {
         stderr.contains("QTCLOUD_WORK_TOKEN"),
         "标准错误要写清环境变量：{stderr}"
     );
+    assert!(
+        stderr.contains("auth login"),
+        "标准错误要给出保存令牌的修法：{stderr}"
+    );
     assert!(provider.requests().is_empty(), "缺令牌不该发请求");
 }
 
 #[test]
-fn 对话的建列看删四个动作() {
-    let fix = Fixture::new("chat-crud");
+fn chat是单一动作新建对话并流式发言() {
+    let fix = Fixture::new("chat-single");
     let provider = FakeProvider::start(|request| {
         match (request.method.as_str(), request.target.as_str()) {
             ("POST", "/chat") => Reply::json(
                 201,
                 json!({"id":"c1","title":"整理资料","createdAt":"2026-12-19T10:00:00+08:00","updatedAt":"2026-12-19T10:00:00+08:00"}),
             ),
-            ("GET", "/chat") => Reply::json(
-                200,
-                json!({"conversations":[{"id":"c1","title":"整理资料","createdAt":"2026-12-19T10:00:00+08:00","updatedAt":"2026-12-19T10:01:00+08:00"}]}),
-            ),
-            ("GET", "/chat/c1") => Reply::json(
-                200,
-                json!({"id":"c1","title":"整理资料","createdAt":"2026-12-19T10:00:00+08:00","updatedAt":"2026-12-19T10:01:00+08:00"}),
-            ),
-            ("DELETE", "/chat/c1") => Reply::empty(204),
+            ("POST", "/chat/c1/messages") => Reply::sse(SSE),
             _ => Reply::json(404, json!({"error":{"code":"not_found","message":"没有"}})),
         }
     });
 
-    let created = run_chat(
-        &fix,
-        &provider.base,
-        &["chat", "create", "--title", "整理资料"],
-    );
-    assert!(created.ok(), "{}", created.crop());
-    assert!(created.crop().contains("c1"), "{}", created.crop());
-
-    let listed = run_chat(&fix, &provider.base, &["chat", "list", "--json"]);
-    assert!(listed.ok(), "{}", listed.crop());
-    let payload: Json = serde_json::from_str(listed.stdout().trim()).expect("list JSON");
-    assert_eq!(payload["data"]["conversations"][0]["id"], "c1");
-
-    let shown = run_chat(&fix, &provider.base, &["chat", "get", "c1"]);
-    assert!(shown.ok(), "{}", shown.crop());
-    assert!(shown.crop().contains("整理资料"), "{}", shown.crop());
-
-    let deleted = run_chat(&fix, &provider.base, &["chat", "delete", "c1"]);
-    assert!(deleted.ok(), "{}", deleted.crop());
-
+    let out = run_chat(&fix, &provider.base, &["chat", "整理资料"]);
+    assert!(out.ok(), "{}", out.crop());
+    assert_eq!(out.stdout(), "你好", "{}", out.crop());
+    let shown = out.crop();
+    assert!(shown.contains("对话：c1"), "{}", out.crop());
+    assert!(shown.contains("工具开始：read_file"), "{}", out.crop());
     let requests = provider.requests();
-    assert_eq!(requests.len(), 4, "四个动作各打一个端点");
+    assert_eq!(requests.len(), 2, "新建对话后发消息");
     assert_eq!(requests[0].method, "POST");
     assert_eq!(requests[0].target, "/chat");
     assert_eq!(header(&requests[0], "X-Qtcloud-Work-Token"), "test-token");
-    let body: Json = serde_json::from_str(&requests[0].body).expect("create 请求体");
-    assert_eq!(body["title"], "整理资料");
-    assert_eq!(requests[3].method, "DELETE");
-    assert_eq!(requests[3].target, "/chat/c1");
+    assert_eq!(requests[1].method, "POST");
+    assert_eq!(requests[1].target, "/chat/c1/messages");
+    let body: Json = serde_json::from_str(&requests[1].body).expect("chat 请求体");
+    assert_eq!(body["message"], "整理资料");
+    assert_eq!(body["workspace"], "", "没有本地身份时不带工作区");
+
+    write_identity(&fix, "daily");
+    let json_chat = run_chat(&fix, &provider.base, &["chat", "总结一下", "--json"]);
+    assert!(json_chat.ok(), "{}", json_chat.crop());
+    let payload: Json = serde_json::from_str(json_chat.stdout().trim()).expect("chat JSON");
+    assert_eq!(payload["data"]["conversation"], "c1");
+    assert_eq!(payload["data"]["reply"], "你好");
+    let requests = provider.requests();
+    let body: Json = serde_json::from_str(&requests.last().unwrap().body).expect("chat 请求体");
+    assert_eq!(body["workspace"], "daily", "缺省取 workspace.yaml 的 name");
+
+    let before = provider.requests().len();
+    let dry = run_chat(&fix, &provider.base, &["chat", "预演一下", "--dry-run"]);
+    assert!(dry.ok(), "{}", dry.crop());
+    assert!(dry.crop().contains("预演"), "{}", dry.crop());
+    assert_eq!(provider.requests().len(), before, "预演不发请求");
 }
 
 #[test]
@@ -440,21 +433,66 @@ fn provider错误体与流内错误都退出非零() {
     let fix = Fixture::new("chat-error");
     write_identity(&fix, "daily");
     let provider = FakeProvider::start(|request| match request.target.as_str() {
-        "/chat/nope" => Reply::json(
+        "/chat" => Reply::json(
             404,
-            json!({"error":{"code":"not_found","message":"对话不存在"}}),
+            json!({"error":{"code":"not_found","message":"对话接口不可用"}}),
         ),
         "/chat/c1/messages" => Reply::sse("event: error\ndata: {\"message\":\"上游挂了\"}\n\n"),
         _ => Reply::json(404, json!({"error":{"code":"not_found","message":"没有"}})),
     });
 
-    let missing = run_chat(&fix, &provider.base, &["chat", "get", "nope"]);
+    let missing = run_chat(&fix, &provider.base, &["chat", "你好"]);
     assert!(!missing.ok(), "404 该退出非零：{}", missing.crop());
     assert!(missing.crop().contains("HTTP 404"), "{}", missing.crop());
     assert!(missing.crop().contains("not_found"), "{}", missing.crop());
-    assert!(missing.crop().contains("对话不存在"), "{}", missing.crop());
+    assert!(
+        missing.crop().contains("对话接口不可用"),
+        "{}",
+        missing.crop()
+    );
 
     let failed = run_chat(&fix, &provider.base, &["message", "create", "c1", "试"]);
     assert!(!failed.ok(), "流内 error 该退出非零：{}", failed.crop());
     assert!(failed.crop().contains("上游挂了"), "{}", failed.crop());
+}
+
+#[test]
+fn 配置里的令牌也能用于远端请求() {
+    let fix = Fixture::new("chat-config-token");
+    let provider =
+        FakeProvider::start(
+            |request| match (request.method.as_str(), request.target.as_str()) {
+                ("POST", "/chat") => Reply::json(201, json!({"id":"c9","title":"你好"})),
+                ("POST", "/chat/c9/messages") => Reply::sse(SSE),
+                _ => Reply::json(404, json!({"error":{"code":"not_found","message":"没有"}})),
+            },
+        );
+    let login = fix.run_in(&fix.root, &[], false, &["auth", "login", "cfg-token"]);
+    assert!(login.ok(), "{}", login.crop());
+
+    let output = Command::new(bin())
+        .current_dir(&fix.root)
+        .env("XDG_DATA_HOME", &fix.xdg)
+        .env("XDG_CONFIG_HOME", fix.xdg.join("config"))
+        .env_remove("QTCLOUD_WORK_TOKEN")
+        .env_remove("QTCLOUD_WORK_API_BASE_URL")
+        .args([
+            "--server",
+            &provider.base,
+            "--data",
+            fix.data.to_str().unwrap(),
+            "chat",
+            "你好",
+        ])
+        .output()
+        .expect("跑 qtcloud-work");
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let requests = provider.requests();
+    assert_eq!(requests.len(), 2);
+    assert_eq!(header(&requests[0], "X-Qtcloud-Work-Token"), "cfg-token");
 }

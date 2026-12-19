@@ -13,6 +13,8 @@ cargo build --release
 
 动手之前的三条约定：**位置有缺省**（不写 `--root` 先看环境变量 `QTCLOUD_WORK_ROOT`、再往上找第二大脑；账本缺省落 `$XDG_DATA_HOME/qtcloud-work/workspaces/<工作区键>/`，产物缺省落 `<工作区根>/artifacts/`；位置不进模型，全部由启动参数装载）；**写入型动作都可以先预演**（`--dry-run` 只说要写什么、不落盘）；**结果与错误分家**（结果与 `--json` 走标准输出，提示与错误走标准错误，脚本里读得干净）。每个命令都支持 `--json`，`--out <文件>` 另存一份。
 
+provider 的令牌先用 `qtcloud-work auth login <令牌>` 存进本地配置（或设环境变量 `QTCLOUD_WORK_TOKEN`）；对话是单一动作 `qtcloud-work chat <消息>`（新建对话并发第一条消息），后续消息用 `qtcloud-work message create <对话> <消息>`。
+
 这份指南按三篇拆开，用例单独一篇：
 
 - [工作流](workflow.md)——定义怎么写、命令怎么用；
