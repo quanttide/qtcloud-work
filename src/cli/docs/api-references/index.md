@@ -13,6 +13,7 @@
 | [workflow](workflow.md) | 工作流的定义与六个动作 |
 | [order](order.md) | 工单的一次行程与七个动作 |
 | [chat](chat.md) | provider 的对话：八个动作 |
+| [artifact](artifact.md) | provider 的工作区产物：读与写 |
 | [help](help.md) | 导览：按用途列出命令 |
 | [health](health.md) | provider 探活 |
 

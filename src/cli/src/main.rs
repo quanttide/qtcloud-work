@@ -20,6 +20,7 @@ mod order;
 mod outcome;
 mod paths;
 mod prompts;
+mod remote;
 mod search;
 mod sha1;
 mod workers;

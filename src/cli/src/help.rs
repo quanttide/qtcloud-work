@@ -62,6 +62,19 @@ const GROUPS: &[(&str, &[(&str, &str)])] = &[
         ],
     ),
     (
+        "产物（provider）",
+        &[
+            (
+                "artifact get <类别>/<产物> [--workspace 工作区]",
+                "读产物正文到标准输出（--json 走信封）",
+            ),
+            (
+                "artifact put <类别>/<产物> <文件> [--workspace 工作区] [--if-match ETag]",
+                "整份上传产物（--dry-run 只说不传）",
+            ),
+        ],
+    ),
+    (
         "其他",
         &[("health", "探活已部署的 provider"), ("help", "这份导览")],
     ),

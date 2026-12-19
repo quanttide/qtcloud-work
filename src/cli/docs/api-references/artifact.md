@@ -1,0 +1,23 @@
+# artifact
+
+provider 的工作区产物接口，两个动作对应 `/workspaces/{workspace}/categories/{category}/artifacts/{artifact}` 的读与写。
+
+```bash
+qtcloud-work [--server <基地址>] artifact get <类别>/<产物> [--workspace <工作区>]
+qtcloud-work [--server <基地址>] artifact put <类别>/<产物> <文件> [--workspace <工作区>] [--if-match <ETag>]
+```
+
+基地址优先级 `--server` > 环境变量 `QTCLOUD_WORK_API_BASE_URL` > 默认网关 `https://api.quanttide.com/qtcloud-work`（与 [`health`](health.md) 共用）。令牌取环境变量 `QTCLOUD_WORK_TOKEN`，放在请求头 `X-Qtcloud-Work-Token`；缺令牌时 `artifact` 一组退出码非 0，标准错误写明要设哪个环境变量，不静默退回本地。
+
+## 动作
+
+- `artifact get <类别>/<产物> [--workspace <工作区>]`——`GET /workspaces/{workspace}/categories/{category}/artifacts/{artifact}`，200 时正文原样印到标准输出（不加话、不加换行装饰，`… > 文件` 直接用）；`--json` 时不印正文，`data` 给 `{workspace,category,artifact,etag,content}`，`etag` 取响应头 `ETag` 的原值（带引号）；产物不存在（404）时退出码 1 并说清产物不存在。
+- `artifact put <类别>/<产物> <文件> [--workspace <工作区>] [--if-match <ETag>]`——`PUT` 同一路径，请求体是文件的整份正文（上限 16 MiB，超了回 413 `payload_too_large`）；给了 `--if-match` 就带 `If-Match` 头按乐观锁比 ETag，不符回 409（`etag_mismatch`）时报错退出码 1 并说清先重读再写；成功 200 响应体 `{name,size,etag,updatedAt}`，`data` 给 `{workspace,category,artifact,etag,size,updatedAt}`。支持全局 `--dry-run`：只说要写什么，不上传。
+
+## 名称与工作区名
+
+`<类别>/<产物>` 里第一个 `/` 前是类别，后面整段是产物名（产物名允许点和连字符）。`--workspace` 缺省取本地工作区身份（`<账本>/workspace.yaml`）里的 `name`；另指用 `--workspace`；两者都没有时报错说清缺的是工作区名、该给 `--workspace` 或先开账本。
+
+## 输出与错误
+
+照本仓结果信封 `ok` / `lines` / `columns` / `rows` / `data`；`--json` 与 `--out` 照全局规矩，退出码只有 0 与 1。provider 的错误体是 `{"error":{"code":"…","message":"…"}}`（HTTP 400 / 401 / 403 / 404 / 409 / 413 / 502 / 500），报错把状态码、错误码与原因一起印出来并给出下一步。

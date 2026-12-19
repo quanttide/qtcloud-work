@@ -1,29 +1,9 @@
 //! 对话那一组的子命令分派：令牌装载与工作区名解析在入口层，八个动作落 `src/chat`。
 
 use super::super::{ChatCommand, Cli, emit};
-use crate::chat::{self, Client};
-use crate::outcome::Outcome;
-use crate::workspace::LocalWorkspace;
-
-fn locate(cli: &Cli) -> LocalWorkspace {
-    LocalWorkspace::resolve(
-        cli.root.as_deref(),
-        cli.data.as_deref(),
-        cli.workflows.as_deref(),
-        cli.artifacts.as_deref(),
-    )
-}
-
-fn with_workspace<F>(cli: &Cli, workspace: &Option<String>, action: F) -> i32
-where
-    F: FnOnce(&str) -> Outcome,
-{
-    let locate = locate(cli);
-    match chat::resolve_workspace(&locate, workspace.as_deref()) {
-        Ok(name) => emit(action(&name), cli),
-        Err(error) => emit(Outcome::lines(false, vec![error]), cli),
-    }
-}
+use super::remote::with_workspace;
+use crate::chat;
+use crate::remote::Client;
 
 pub(crate) fn chat(args: &ChatCommand, cli: &Cli) -> i32 {
     let client = match Client::from_env(&cli.server) {

@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+## [0.1.1-alpha.2] - 2026-12-19
+
+补上工作区产物的远端读写：两个动作走 provider 的产物接口，现有命令一条不动。
+
+### Added
+
+- `artifact` 一组两个动作，对应 provider 的产物接口（`/workspaces/{workspace}/categories/{category}/artifacts/{artifact}`）：`artifact get <类别>/<产物> [--workspace]` 默认把正文原样印到标准输出（`… > 文件` 直接用），`--json` 的 `data` 给 `{workspace,category,artifact,etag,content}`（`etag` 取响应头原值）；`artifact put <类别>/<产物> <文件> [--workspace] [--if-match <ETag>]` 整份上传，带 `If-Match` 时按 ETag 乐观锁比较（409 时提示重读再写），成功 `data` 给 `{workspace,category,artifact,etag,size,updatedAt}`，支持 `--dry-run` 只说不传。批量脚本与插件可以用它读写工作区产物，替代直接写对象存储。
+- 抽取 provider 公共请求层（基址、令牌 `X-Qtcloud-Work-Token`、JSON / 正文请求与错误映射），`chat` 与 `artifact` 共用。
+- 文档与测试：新增接口参考 `docs/api-references/artifact.md` 并在索引登记；README 命令表加「产物」一行；导览与开发指南同步；新增 `tests/artifact.rs`（假 provider 覆盖读正文、`--json`、404、上传、`If-Match`、409 与 `--dry-run`）。
+
 ## [0.1.1-alpha.1] - 2026-12-19
 
 接上 provider 的对话接口：修订位只加不改，既有八条命令一条不动。

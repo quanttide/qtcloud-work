@@ -12,6 +12,7 @@ qtcloud-work CLI（`src/cli/`，Rust）。当前版本 `0.1.0`：本地文件驱
 |:---|:---------|:-----|
 | 令牌与基址 | `cli.rs`、`health.rs`、令牌装载 | 令牌取 `QTCLOUD_WORK_TOKEN`，放 `X-Qtcloud-Work-Token` 头；缺令牌时 `chat` 一组退出码非 0，标准错误给出环境变量名与配法，不静默退回本地；`--server` 说明由「探活用」改为远端动作共用 |
 | 对话命令 | 新增 `chat` 一组（`src/chat/`、`src/cli/commands.rs`、`src/cli/handlers/`） | 八个动作逐条对应 provider 的八个端点：`chat create [--title]`、`list`、`show <对话>`、`delete <对话>`、`messages <对话>`、`send <对话> <消息> [--workspace]`、`changes <对话> [--workspace]`、`apply <对话> [--workspace]`；工作区名缺省取本地工作区身份（`workspace.yaml`）里的 `name`，`--workspace` 另指，两者都无时说清缺什么；`send` 把 SSE 的 `token` / `tool_end` 逐块印出来 |
+| 产物读写（`0.1.1-alpha.2` 起） | 新增 `artifact` 一组：`artifact get <类别>/<产物>` 与 `artifact put <类别>/<产物> <文件>` | 对应 provider 的产物接口 `GET` / `PUT /workspaces/{workspace}/categories/{category}/artifacts/{artifact}`；`get` 不带 `--json` 时把正文原样印到标准输出、`--json` 的 `data` 给 `{workspace,category,artifact,etag,content}`；`put` 可带 `--if-match <ETag>` 做乐观锁，`409` 报「重读再写」，支持 `--dry-run`；批量脚本与 hermes 的 qtfounder-report 插件用它读写工作区产物，不再直接写对象存储 |
 | 契约与文档 | `--json` 信封、退出码、导览与三份文档 | 既有八条命令的入参、`--json` 字段与退出码 0 / 1 一律不动；新命令照 `ok` / `lines` / `columns` / `rows` / `data` 信封；`help` 导览加 `chat` 一条；接口参考新增 `chat.md` 并在 `index.md` 登记；README 命令表与依赖表（`ureq` 用途扩到全部远端动作）同步 |
 
 ### 不做

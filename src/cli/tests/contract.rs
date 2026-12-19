@@ -37,7 +37,8 @@ fn 子命令清单是契约() {
         }
     }
     let want = [
-        "search", "catalog", "audit", "material", "workflow", "order", "chat", "health", "help",
+        "search", "catalog", "audit", "material", "workflow", "order", "chat", "artifact",
+        "health", "help",
     ];
     for name in want {
         assert!(
@@ -59,7 +60,8 @@ fn 导览列出全部命令() {
     let out = fix.run(false, &["help"]);
     assert!(out.ok(), "help 没跑通: {}", out.crop());
     for name in [
-        "search", "catalog", "audit", "material", "workflow", "order", "chat", "health", "help",
+        "search", "catalog", "audit", "material", "workflow", "order", "chat", "artifact",
+        "health", "help",
     ] {
         assert!(out.crop().contains(name), "导览少了 {name}: {}", out.crop());
     }
@@ -72,7 +74,8 @@ fn 导览列出全部命令() {
 fn 每条命令的帮助都有例子() {
     let fix = Fixture::new("help-examples");
     for name in [
-        "search", "catalog", "audit", "material", "workflow", "order", "chat", "help", "health",
+        "search", "catalog", "audit", "material", "workflow", "order", "chat", "artifact", "help",
+        "health",
     ] {
         let out = fix.run(false, &[name, "--help"]);
         assert!(out.ok(), "{name} --help 没跑通: {}", out.crop());

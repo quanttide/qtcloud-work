@@ -14,7 +14,8 @@ src/
 ├── adapters/      适配：边界外（pi 起进程、读回）
 ├── workers/       适配：交给智能体的执行器（agent 造数据、判、记）
 ├── health.rs      适配：provider 探活
-├── chat/          适配：provider 对话接口（八个动作、令牌装载与请求封装）
+├── remote/        适配：provider 公共请求层（基址、令牌、请求与错误映射）与产物读写
+├── chat/          适配：provider 对话接口（八个动作，走 remote 公共请求层）
 ├── events.rs      适配：领域事件落 JSONL（事件名与负载由各聚合定）
 ├── outcome.rs     领域模型：结果信封
 ├── criterion/     领域模型：判据（模型 / 读法 / 翻成要跑什么）
@@ -58,7 +59,7 @@ src/
 
 边界外的东西与入口。
 
-- [adapter](adapter.md)——入口（`cli`）、导览（`help`）、给智能体的话术（`prompts`）、provider 探活（`health`）与对话（`chat`）；
+- [adapter](adapter.md)——入口（`cli`）、导览（`help`）、给智能体的话术（`prompts`）、provider 探活（`health`）、公共请求层（`remote`）与对话（`chat`）；
 - [adapters](adapters/index.md)——边界外的东西：跟命令行 AI `pi` 打交道（见 [pi](adapters/pi.md)）；
 - [workers](workers/index.md)——交给智能体的执行器：走一步、判、记（见 [agent](workers/agent.md)）；
 - 位置装载（`workspace/local.rs`）——根、账本、产物落点、身份与工单落盘；规矩与纪律见 [workspace](workspace.md)·装载；

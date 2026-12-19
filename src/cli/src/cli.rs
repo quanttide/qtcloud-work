@@ -9,7 +9,7 @@ mod emit;
 mod handlers;
 
 use clap::Parser;
-use commands::{ChatCommand, Command, OrderCommand, WorkflowCommand};
+use commands::{ArtifactCommand, ChatCommand, Command, OrderCommand, WorkflowCommand};
 use std::path::PathBuf;
 
 pub(crate) use emit::emit;
@@ -51,7 +51,7 @@ pub(crate) struct Cli {
     /// 预演：只说要写什么，不落盘
     #[arg(long = "dry-run", global = true)]
     pub(crate) dry_run: bool,
-    /// API 基地址覆盖（provider 探活与对话共用；缺省取 QTCLOUD_WORK_API_BASE_URL 或网关）
+    /// API 基地址覆盖（provider 探活、对话与产物共用；缺省取 QTCLOUD_WORK_API_BASE_URL 或网关）
     #[arg(long, global = true)]
     pub(crate) server: Option<String>,
 
@@ -79,5 +79,6 @@ fn run(cli: &Cli) -> i32 {
         Command::Workflow(command) => handlers::workflow(command, cli),
         Command::Order(command) => handlers::order(command, cli),
         Command::Chat(command) => handlers::chat(command, cli),
+        Command::Artifact(command) => handlers::artifact(command, cli),
     }
 }

@@ -5,7 +5,9 @@
 
 use clap::Subcommand;
 
+mod artifact;
 mod chat;
+pub(crate) use artifact::ArtifactCommand;
 pub(crate) use chat::ChatCommand;
 
 #[derive(Subcommand)]
@@ -61,6 +63,12 @@ pub(crate) enum Command {
         subcommand
     )]
     Chat(ChatCommand),
+    /// 产物：provider 的工作区产物读写接口（需设 QTCLOUD_WORK_TOKEN）
+    #[command(
+        after_help = "例子：\n  qtcloud-work artifact get report/review.md\n  qtcloud-work artifact put report/review.md ./review.md\n细节看 docs/api-references/artifact.md",
+        subcommand
+    )]
+    Artifact(ArtifactCommand),
     /// 导览：按用途列出命令；给了话题就说那一条的要点
     #[command(
         after_help = "例子：\n  qtcloud-work help\n  qtcloud-work help order\n细节看 docs/api-references/help.md"

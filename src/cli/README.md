@@ -2,7 +2,7 @@
 
 量潮工作云命令行 —— 把知识工作做成可执行的编排：**工作流**定义干什么、**工单**记这一趟怎么走、**判据**判算不算完。
 
-本地文件驱动：读 YAML 与 Markdown、写记录、跑判据，不启服务、不连数据库。provider 探活（`health`）与对话（`chat`）走远端；其余本地动作不依赖服务。
+本地文件驱动：读 YAML 与 Markdown、写记录、跑判据，不启服务、不连数据库。provider 探活（`health`）、对话（`chat`）与产物读写（`artifact`）走远端；其余本地动作不依赖服务。
 
 ## 装与跑
 
@@ -20,6 +20,7 @@ qtcloud-work --help
 | 工作流 | `workflow create / show / list / check / export / import` | 定义是 YAML；`check` 核对判据里的路径与描述提到的小节 |
 | 工单 | `order create / show / list / next / done / journal / delete` | 开单、走一步、闸门放行、写日志、销白纸 |
 | 对话 | `chat create / list / show / delete / messages / send / changes / apply` | provider 的 `/chat*` 接口；需设环境变量 `QTCLOUD_WORK_TOKEN`，`--server` 另指基地址 |
+| 产物 | `artifact get / put` | provider 的工作区产物接口：读正文与整份上传；需设环境变量 `QTCLOUD_WORK_TOKEN`，`--server` 另指基地址 |
 | 导览 | `help [<话题>]` | 按用途列出命令；给了话题说那一条要点 |
 | 探活 | `health` | `GET /health`，`--json` 透传服务端响应 |
 
@@ -72,7 +73,7 @@ sh scripts/validate-line-count.sh    # src/ 下单文件超 250 行即红
 | `serde` | 1 | MIT OR Apache-2.0 | 序列化派生，供 `serde_json` / `serde_yaml` 用 |
 | `serde_json` | 1 | MIT OR Apache-2.0 | `--json` 输出与窗口那一栏的结构化数据 |
 | `serde_yaml` | 0.9 | MIT OR Apache-2.0 | 工作流与工单文件的 YAML 读写 |
-| `ureq` | 2 | MIT OR Apache-2.0 | provider 探活（`health`）与对话（`chat`）的同步 HTTP 客户端 |
+| `ureq` | 2 | MIT OR Apache-2.0 | provider 探活（`health`）、对话（`chat`）与产物（`artifact`）的同步 HTTP 客户端 |
 
 领域模型（`outcome` / `criterion` / `workflow` / `order` / `workspace` / `artifact`）随本仓源码一并维护，不再引外部包。传递依赖（`Cargo.lock` 那一层）不列，需要审计时用 `cargo deny` 或 `cargo license` 现场生成。
 

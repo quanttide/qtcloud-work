@@ -1,7 +1,7 @@
 //! 对话的四个管理动作：建、列、看、删。
 
-use super::client::{Client, encode_component};
 use crate::outcome::Outcome;
+use crate::remote::{Client, encode_component};
 use serde_json::{Value as Json, json};
 
 /// 新建对话：可带标题，不带就由首条消息生成。
