@@ -67,7 +67,12 @@ func md5Hex(data []byte) string {
 
 // normalizeETag 去掉可选双引号并统一大写。
 func normalizeETag(etag string) string {
-	return strings.ToUpper(strings.Trim(strings.TrimSpace(etag), `"`))
+	s := strings.TrimSpace(etag)
+	if strings.HasPrefix(strings.ToUpper(s), "W/") {
+		// 弱 ETag 前缀（网关压缩响应时会加）：比的是实体标签本身，W/ 不算内容
+		s = strings.TrimSpace(s[2:])
+	}
+	return strings.ToUpper(strings.Trim(s, `"`))
 }
 
 // randomSuffix 生成 16 字节随机十六进制串，用于临时文件与记录 ID。
@@ -392,6 +397,10 @@ func (s *OSSStore) PutObject(key string, data []byte) error {
 }
 
 // PutObjectIfMatch 按可选 If-Match 乐观锁写入对象并返回写入后的元信息。
+//
+// OSS 的 PutObject 不支持 If-Match 条件头（传了会回 400 NotImplemented），
+// 乐观锁因此在本地做：先 Stat 比 ETag，不符回 ErrETagMismatch，相符再写。
+// 这两步之间不是原子的（文件驱动那把整锁的写法才是），当尽力而为用。
 func (s *OSSStore) PutObjectIfMatch(key string, data []byte, ifMatch string) (Object, error) {
 	k, err := safeObjectKey(key)
 	if err != nil {
@@ -400,11 +409,20 @@ func (s *OSSStore) PutObjectIfMatch(key string, data []byte, ifMatch string) (Ob
 	if data == nil {
 		data = []byte{}
 	}
-	var opts []oss.Option
 	if ifMatch != "" {
-		opts = append(opts, oss.IfMatch(ifMatch))
+		want := normalizeETag(ifMatch)
+		cur, err := s.StatObject(k)
+		if err != nil {
+			if errors.Is(err, ErrNotFound) {
+				return Object{}, fmt.Errorf("store: %s: %w", key, ErrETagMismatch)
+			}
+			return Object{}, fmt.Errorf("store: stat %s: %w", key, err)
+		}
+		if normalizeETag(cur.ETag) != want {
+			return Object{}, fmt.Errorf("store: %s: %w", key, ErrETagMismatch)
+		}
 	}
-	if err := s.bucket.PutObject(k, bytes.NewReader(data), opts...); err != nil {
+	if err := s.bucket.PutObject(k, bytes.NewReader(data)); err != nil {
 		var se oss.ServiceError
 		if errors.As(err, &se) && (se.Code == "PreconditionFailed" || se.StatusCode == http.StatusPreconditionFailed) {
 			return Object{}, fmt.Errorf("store: %s: %w", key, ErrETagMismatch)

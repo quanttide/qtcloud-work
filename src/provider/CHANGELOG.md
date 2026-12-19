@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.1.2-alpha.3] - 2026-12-19
+
+### Fixed
+
+- OSS 驱动的 `If-Match` 乐观锁改成「先 Stat 比 ETag 再写」：OSS 的 `PutObject` 不认 `If-Match` 条件头，传了回 `400 NotImplemented`，线上带 `If-Match` 写产物一律 `500`；ETag 不符仍回 `409 etag_mismatch`（这两步不是原子的，文件驱动那把整锁的写法才是）
+- `normalizeETag` 去掉弱 ETag 的 `W/` 前缀：网关压缩响应时会加，带 `W/` 的 `If-Match` 此前会让产物写入永远比不中
+
 ## [0.1.2-alpha.2] - 2026-12-19
 
 ### Added
