@@ -9,13 +9,18 @@ mod emit;
 mod handlers;
 
 use clap::Parser;
-use commands::{ArtifactCommand, ChatCommand, Command, OrderCommand, WorkflowCommand};
+use commands::{
+    ArtifactCommand, ChangeCommand, ChatCommand, Command, DocumentCommand, MaterialCommand,
+    MessageCommand, OrderCommand, RecordCommand, WorkflowCommand, WorkspaceCommand,
+};
 use std::path::PathBuf;
 
-pub(crate) use emit::emit;
+pub(crate) use emit::{emit, emit_export};
 
 /// 量潮办公云 CLI —— 本地知识工作与办公云 API 的辅助入口（主要供 AI 使用）。
 ///
+/// 命令面是「资源 + 动作」：一律 `<资源> <动作> [定位]`，动作只用 list / get / create /
+/// update / delete 五个词，非 CRUD 的动作（核对、流转）保留原动词归到所属资源下。
 /// 本地动作按工作流的定义走：工作区根、账本与产物落点决定动作在哪跑。
 #[derive(Parser)]
 #[command(
@@ -72,13 +77,14 @@ fn run(cli: &Cli) -> i32 {
             handlers::health(cli);
             0
         }
-        Command::Search { name, show } => handlers::search(name, *show, cli),
-        Command::Catalog => handlers::catalog(cli),
-        Command::Audit { make } => handlers::audit(*make, cli),
-        Command::Material { paths } => handlers::material(paths, cli),
+        Command::Document(command) => handlers::document(command, cli),
+        Command::Workspace(command) => handlers::workspace(command, cli),
+        Command::Material(command) => handlers::material(command, cli),
         Command::Workflow(command) => handlers::workflow(command, cli),
         Command::Order(command) => handlers::order(command, cli),
         Command::Chat(command) => handlers::chat(command, cli),
+        Command::Message(command) => handlers::message(command, cli),
+        Command::Change(command) => handlers::change(command, cli),
         Command::Artifact(command) => handlers::artifact(command, cli),
     }
 }

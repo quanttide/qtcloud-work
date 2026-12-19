@@ -33,7 +33,7 @@ fn context_entries_into_material() {
     assert!(stepped.ok(), "next 走 pull 没跑通: {}", stepped.crop());
     let stepped = fix.run_ledger(&["order", "next", "context-to-profile"]);
     assert!(stepped.ok(), "next 走 classify 没跑通: {}", stepped.crop());
-    let gate = fix.run_ledger(&["order", "show", "context-to-profile"]);
+    let gate = fix.run_ledger(&["order", "get", "context-to-profile"]);
     assert!(
         gate.crop().contains("闸门：classify：分类裁决"),
         "human 判据该进待拍板清单: {}",
@@ -74,7 +74,7 @@ fn context_entries_into_material() {
     );
 
     // 都走完了：待拍板清单空了，下一步是走完。
-    let after = fix.run_ledger(&["order", "show", "context-to-profile"]);
+    let after = fix.run_ledger(&["order", "get", "context-to-profile"]);
     assert!(
         !after.crop().contains("闸门："),
         "放行完的闸门不该再挂: {}",

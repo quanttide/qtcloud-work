@@ -28,7 +28,7 @@ fn one_step_with_three_kinds_of_criteria() {
     );
 
     // 带闸门的站：程序核过的这半算数，放行那半等人。
-    let shown = fix.run_ledger(&["order", "show", "三类判据"]);
+    let shown = fix.run_ledger(&["order", "get", "三类判据"]);
     let view = shown.crop();
     assert!(
         view.contains("闸门：写一句：创始人认可"),
@@ -42,7 +42,7 @@ fn one_step_with_three_kinds_of_criteria() {
     // 放行之后：这一站才算走过。
     let released = fix.run_ledger(&["order", "done", "三类判据", "写一句", "--note", "认可"]);
     assert!(released.ok(), "放行没跑通: {}", released.crop());
-    let final_view = fix.run_ledger(&["order", "show", "三类判据"]);
+    let final_view = fix.run_ledger(&["order", "get", "三类判据"]);
     assert!(
         final_view.crop().contains("走完了"),
         "放行后该走完: {}",

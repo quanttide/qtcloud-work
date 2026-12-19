@@ -19,7 +19,7 @@ fn 撞号的账是复制的账() {
         &fix.data.join("workorders/试一条.yaml"),
         &format!("{body}{records}"),
     );
-    let shown = fix.run_ledger(&["order", "show", "试一条"]);
+    let shown = fix.run_ledger(&["order", "get", "试一条"]);
     assert!(!shown.ok(), "同 id 两笔该拒: {}", shown.crop());
     assert!(
         shown.crop().contains("撞号"),
@@ -39,7 +39,7 @@ fn 跳号的账是被抽走的账() {
         &fix.data.join("workorders/试一条.yaml"),
         &format!("{body}{records}"),
     );
-    let shown = fix.run_ledger(&["order", "show", "试一条"]);
+    let shown = fix.run_ledger(&["order", "get", "试一条"]);
     assert!(!shown.ok(), "seq 跳号该拒: {}", shown.crop());
     assert!(
         shown.crop().contains("跳号"),
@@ -59,7 +59,7 @@ fn 倒流的账不可信() {
         &fix.data.join("workorders/试一条.yaml"),
         &format!("{body}{records}"),
     );
-    let shown = fix.run_ledger(&["order", "show", "试一条"]);
+    let shown = fix.run_ledger(&["order", "get", "试一条"]);
     assert!(!shown.ok(), "时间倒流该拒: {}", shown.crop());
     assert!(
         shown.crop().contains("倒流"),

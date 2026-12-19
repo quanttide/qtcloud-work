@@ -14,7 +14,7 @@ fn 不带根_往上找第二大脑() {
     fix.file("data/insight/试.md", "# 试\n");
     let inner = fix.root.join("rooms/内间");
     std::fs::create_dir_all(&inner).expect("建子目录");
-    let found = fix.run_in(&inner, &[], false, &["search", "试"]);
+    let found = fix.run_in(&inner, &[], false, &["document", "list", "试"]);
     assert!(found.ok(), "子目录里也该找得到根: {}", found.crop());
     assert!(
         found.crop().contains(&fix.root.display().to_string()),
@@ -35,7 +35,7 @@ fn 环境变量指哪就落哪() {
         &fix.root,
         &[("QTCLOUD_WORK_ROOT", elsewhere.to_str().unwrap())],
         false,
-        &["search", "别的"],
+        &["document", "list", "别的"],
     );
     assert!(found.ok(), "环境变量指的工作区该用得上: {}", found.crop());
     assert!(
@@ -112,8 +112,8 @@ fn 只读动作不落盘() {
     );
 }
 
-/// 有内容的工作区上，四条只读动作（`search` / `catalog` / `audit` / `material`）
-/// 都不建账本、不落盘。
+/// 有内容的工作区上，四条只读动作（`document list` 两种形态 / `workspace audit` /
+/// `material list`）都不建账本、不落盘。
 #[test]
 fn 四条只读动作都不建账本不落盘() {
     let fix = Fixture::new("locate-readonly-four");
@@ -122,10 +122,10 @@ fn 四条只读动作都不建账本不落盘() {
     let data = fix.root.join("干净账本");
     let artifacts = fix.root.join("干净产物");
     for args in [
-        vec!["search", "试"],
-        vec!["catalog"],
-        vec!["audit"],
-        vec!["material"],
+        vec!["document", "list", "试"],
+        vec!["document", "list"],
+        vec!["workspace", "audit"],
+        vec!["material", "list"],
     ] {
         let mut full = vec![
             "--root",
@@ -156,8 +156,8 @@ fn 打凭证的读命令会开账本() {
         "写报告",
         "name: 写报告\ndescription: 试\nsteps:\n- name: 写\n  description: 写\n",
     );
-    let shown = fix.run_ledger(&["workflow", "show", "写报告"]);
-    assert!(shown.ok(), "workflow show 该跑得通: {}", shown.crop());
+    let shown = fix.run_ledger(&["workflow", "get", "写报告"]);
+    assert!(shown.ok(), "workflow get 该跑得通: {}", shown.crop());
     assert!(
         fix.data.join("workspace.yaml").is_file(),
         "缺身份时该补写 workspace.yaml"

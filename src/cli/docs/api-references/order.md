@@ -1,6 +1,6 @@
 # order
 
-七个动作加工单的字段。工单是工作流的一次行程：封面写着走哪条工作流，内页是流水。
+六个动作加 `record` 子资源，加工单的字段。工单是工作流的一次行程：封面写着走哪条工作流，内页是流水。
 
 ## order create
 
@@ -10,10 +10,10 @@ qtcloud-work order create <名字> --workflow <工作流> [--description 一句�
 
 开一件工单：凭证（`id`）、所引工作流的凭证（`workflow_id`）与开工时刻由账本查填，封面落笔即封——工作流不在就挡；工单名撞上已有的就拒，不覆盖。同一份工作流可以起多件工单。
 
-## order show
+## order get
 
 ```bash
-qtcloud-work order show <名字>
+qtcloud-work order get <名字>
 ```
 
 看这件行程：封面（`id` / 工作流 / 开工 / 描述）、各步骤走过没有、进度条、待拍板的闸门、流水（页码、时刻、过没过、一句话）、产物与日志的落点、下一步。进度条是十格加「走过/总数」的写法（如 `[███░░░░░░░] 1/3`）。
@@ -42,13 +42,13 @@ qtcloud-work order done <名字> <步骤> [--note 一句话]
 
 人记一笔：闸门放行，或人自己做完记一笔。程序仍核 rule 判据——过了记过，不过记没过（`is_succeeded: false`，原样在账上），退出码非 0。`--note` 的原话进流水。步骤不在所引工作流里就挡。
 
-## order journal
+## order record create
 
 ```bash
-qtcloud-work order journal <名字> <一段话>
+qtcloud-work order record create <名字> <一段话>
 ```
 
-日志收叙事，落产物落点的日志文件，不记流水。日志要人来写，空话挡回去。
+`record` 是工单下的子资源；这一条是日志：收叙事，落产物落点的日志文件，不记流水。日志要人来写，空话挡回去。
 
 ## order delete
 

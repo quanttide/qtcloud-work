@@ -1,42 +1,62 @@
-//! 产物那一组的子命令分派：读与写都走 provider 的产物接口。
+//! 产物那一组的子命令分派：列、读、建、改、删都走 provider 的产物接口。
 
 use super::super::{ArtifactCommand, Cli, emit};
-use super::remote::{locate, with_workspace};
+use super::remote::{connect, locate, with_workspace};
 use crate::outcome::Outcome;
 use crate::remote::{self, Client};
 use serde_json::json;
 use std::io::Write;
 
 pub(crate) fn artifact(args: &ArtifactCommand, cli: &Cli) -> i32 {
-    let client = match Client::from_env(&cli.server) {
+    let client = match connect(cli) {
         Ok(client) => client,
-        Err(error) => {
-            eprintln!("错误：{error}");
-            return 1;
-        }
+        Err(code) => return code,
     };
     match args {
+        ArtifactCommand::List {
+            category,
+            workspace,
+        } => with_workspace(cli, workspace, |name| remote::list(&client, name, category)),
         ArtifactCommand::Get { target, workspace } => get(&client, target, workspace, cli),
-        ArtifactCommand::Put {
+        ArtifactCommand::Create {
+            target,
+            file,
+            workspace,
+        } => write_target(&client, target, workspace, cli, |client, name, parsed| {
+            remote::create(client, name, parsed, file, cli.dry_run)
+        }),
+        ArtifactCommand::Update {
             target,
             file,
             workspace,
             if_match,
-        } => with_workspace(cli, workspace, |name| {
-            let parsed = match remote::parse_target(target) {
-                Ok(parsed) => parsed,
-                Err(error) => return Outcome::lines(false, vec![error]),
-            };
-            remote::put(
-                &client,
-                name,
-                &parsed,
-                file,
-                if_match.as_deref(),
-                cli.dry_run,
-            )
+        } => write_target(&client, target, workspace, cli, |client, name, parsed| {
+            remote::put(client, name, parsed, file, if_match.as_deref(), cli.dry_run)
         }),
+        ArtifactCommand::Delete { target, workspace } => {
+            write_target(&client, target, workspace, cli, |client, name, parsed| {
+                remote::remove(client, name, parsed, cli.dry_run)
+            })
+        }
     }
+}
+
+/// 写动作共用的一段：解析 `<类别>/<产物>`、取工作区名，再交给动作。
+fn write_target<F>(
+    client: &Client,
+    raw_target: &str,
+    workspace: &Option<String>,
+    cli: &Cli,
+    action: F,
+) -> i32
+where
+    F: FnOnce(&Client, &str, &remote::Target) -> Outcome,
+{
+    let parsed = match remote::parse_target(raw_target) {
+        Ok(parsed) => parsed,
+        Err(error) => return emit(Outcome::lines(false, vec![error]), cli),
+    };
+    with_workspace(cli, workspace, |name| action(client, name, &parsed))
 }
 
 fn get(client: &Client, raw_target: &str, workspace: &Option<String>, cli: &Cli) -> i32 {

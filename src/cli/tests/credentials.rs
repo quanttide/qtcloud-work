@@ -21,7 +21,7 @@ fn 定义落盘不带凭证_读时现算() {
     assert_eq!(first, second, "同一工作区同一名字该算出同一枚凭证");
 
     // 工作步骤也有凭证（show 的 data 里带）。
-    let shown = fix.run_ledger(&["workflow", "show", "试一条", "--json"]);
+    let shown = fix.run_ledger(&["workflow", "get", "试一条", "--json"]);
     assert!(
         shown.stdout().contains("step_ids") && shown.stdout().contains("甲"),
         "步骤凭证该在给窗口的那一栏: {}",

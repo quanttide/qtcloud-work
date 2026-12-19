@@ -8,14 +8,14 @@
 src/
 ├── main.rs        入口：一行，把命令行交给 cli
 ├── cli.rs         适配：clap 定义、定位、发射
-├── cli/           适配：命令树（commands.rs）、子命令分派（handlers/）与发射（emit.rs）
+├── cli/           适配：命令树（commands.rs + 一资源一文件的 commands/）、子命令分派（handlers/）与发射（emit.rs）
 ├── help.rs        适配：导览
 ├── prompts.rs     适配：给智能体的话术
 ├── adapters/      适配：边界外（pi 起进程、读回）
 ├── workers/       适配：交给智能体的执行器（agent 造数据、判、记）
 ├── health.rs      适配：provider 探活
 ├── remote/        适配：provider 公共请求层（基址、令牌、请求与错误映射）与产物读写
-├── chat/          适配：provider 对话接口（八个动作，走 remote 公共请求层）
+├── chat/          适配：provider 对话 / 消息 / 变更三组动作（走 remote 公共请求层）
 ├── events.rs      适配：领域事件落 JSONL（事件名与负载由各聚合定）
 ├── outcome.rs     领域模型：结果信封
 ├── criterion/     领域模型：判据（模型 / 读法 / 翻成要跑什么）

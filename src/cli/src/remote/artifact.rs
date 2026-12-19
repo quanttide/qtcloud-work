@@ -1,13 +1,13 @@
-//! provider 产物接口：按 `<类别>/<产物>` 读正文、整份上传。
+//! provider 产物接口（读）：按 `<类别>/<产物>` 读正文，按类别列产物元信息。
 //!
 //! 路径 `/workspaces/{workspace}/categories/{category}/artifacts/{artifact}`：
-//! 读 200 时正文原样回来（不是 JSON），响应头带 `ETag`；写带 `If-Match` 时按
-//! 乐观锁比 ETag，不符回 409。
+//! 读 200 时正文原样回来（不是 JSON），响应头带 `ETag`；列目录是
+//! `GET …/categories/{category}/artifacts`，回 `{artifacts:[{name,size,etag,updated_at}]}`。
+//! 写动作（整份上传、新建、删除）在 [`super::upload`]。
 
 use super::client::{Client, encode_component};
 use crate::outcome::Outcome;
-use serde_json::{Value as Json, json};
-use std::path::Path;
+use serde_json::Value as Json;
 
 /// 一个产物引用：类别与产物名。
 pub struct Target {
@@ -48,82 +48,58 @@ pub fn fetch(client: &Client, workspace: &str, target: &Target) -> Result<Fetche
     })
 }
 
-/// 整份上传一个产物；`--dry-run` 时只说要写什么，不发请求。
-pub fn put(
-    client: &Client,
-    workspace: &str,
-    target: &Target,
-    file: &Path,
-    if_match: Option<&str>,
-    dry_run: bool,
-) -> Outcome {
-    let bytes = match std::fs::read(file) {
-        Ok(bytes) => bytes,
-        Err(error) => {
-            return Outcome::lines(
-                false,
-                vec![format!("读不了要上传的文件 {}：{error}", file.display())],
-            );
-        }
+/// 列一个类别下的产物元信息：`GET …/categories/{category}/artifacts`。
+pub fn list(client: &Client, workspace: &str, category: &str) -> Outcome {
+    let url = format!(
+        "/workspaces/{}/categories/{}/artifacts",
+        encode_component(workspace),
+        encode_component(category)
+    );
+    let value = match client.get_json(&url) {
+        Ok(value) => value,
+        Err(error) => return Outcome::lines(false, vec![error]),
     };
-    let bytes_len = bytes.len();
-    if dry_run {
-        let mut result = Outcome::new(true);
-        result.lines = vec![
-            format!(
-                "预演：将上传产物 {}/{}（{bytes_len} 字节，工作区 {workspace}）",
-                target.category, target.artifact
-            ),
-            "不调用 provider（--dry-run）".to_string(),
-        ];
-        if let Some(etag) = if_match {
-            result.lines.push(format!("  If-Match：{etag}"));
-        }
-        result.data = Some(json!({
-            "workspace": workspace,
-            "category": target.category,
-            "artifact": target.artifact,
-            "size": bytes_len,
-            "ifMatch": if_match,
-            "dryRun": true,
-        }));
-        return result;
+    let items = value
+        .get("artifacts")
+        .and_then(Json::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let mut result = Outcome::new(true);
+    result.columns = vec![
+        "产物".to_string(),
+        "大小".to_string(),
+        "ETag".to_string(),
+        "更新时间".to_string(),
+    ];
+    result.lines = vec![format!(
+        "产物类别：{category}（工作区 {workspace}，{} 个）",
+        items.len()
+    )];
+    for item in &items {
+        let name = text(item, "name");
+        let size = item.get("size").and_then(Json::as_u64).unwrap_or(0);
+        let etag = text(item, "etag");
+        let updated = text(item, "updated_at");
+        result.rows.push(vec![
+            name.clone(),
+            size.to_string(),
+            etag.clone(),
+            updated.clone(),
+        ]);
+        result
+            .lines
+            .push(format!("  {name}  {size} 字节  {etag}  {updated}"));
     }
-    match client.put_body(&path(workspace, target), &bytes, if_match) {
-        Ok(value) => {
-            let etag = text(&value, "etag");
-            let size = value
-                .get("size")
-                .and_then(Json::as_u64)
-                .unwrap_or(bytes_len as u64);
-            let updated_at = text(&value, "updatedAt");
-            let mut line = format!(
-                "已上传产物：{}/{}（工作区 {workspace}，{size} 字节）",
-                target.category, target.artifact
-            );
-            if !etag.is_empty() {
-                line.push_str(&format!("，ETag {etag}"));
-            }
-            let mut result = Outcome::new(true);
-            result.lines = vec![line];
-            result.data = Some(json!({
-                "workspace": workspace,
-                "category": target.category,
-                "artifact": target.artifact,
-                "etag": etag,
-                "size": size,
-                "updatedAt": updated_at,
-            }));
-            result
-        }
-        Err(error) if error.contains("HTTP 409") => {
-            Outcome::lines(false, vec![format!("产物上传冲突：{error}")])
-        }
-        Err(error) => Outcome::lines(false, vec![error]),
+    if items.is_empty() {
+        result.lines.push(format!(
+            "这个类别下还没有产物：qtcloud-work artifact create {category}/<产物> <文件>"
+        ));
     }
+    result.data = Some(value);
+    result
 }
 
-fn path(workspace: &str, target: &Target) -> String {
+pub(super) fn path(workspace: &str, target: &Target) -> String {
     format!(
         "/workspaces/{}/categories/{}/artifacts/{}",
         encode_component(workspace),
@@ -132,7 +108,7 @@ fn path(workspace: &str, target: &Target) -> String {
     )
 }
 
-fn text(value: &Json, key: &str) -> String {
+pub(super) fn text(value: &Json, key: &str) -> String {
     value
         .get(key)
         .and_then(Json::as_str)

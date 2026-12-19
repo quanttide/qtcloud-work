@@ -1,22 +1,29 @@
 # workflow
 
-六个动作加定义的 schema。
+五个动作（create / list / get / check，加 `create --from`）加定义的 schema；`get --out` 带走一份、`create --from` 导进来一份。
 
 ## workflow create
 
 ```bash
 qtcloud-work workflow create <名字> --steps 甲,乙,丙 [--note 一句话]
+qtcloud-work workflow create --from <文件> [--as <名字>]
 ```
 
-写一条工作流到 `<工作流目录>/<名字>.yaml`。每步给一份判据骨架：一条 rule（`path: data/journal/README.md`）加一条 human。`--note` 是工作流的一句话描述，不给就用一句默认。定义文件里不写凭证——读进来时按「工作区 id + 名字」现算。
+两种形态，位置参数名字与 `--from` 二者取一：
 
-## workflow show
+- 给名字——写一条工作流到 `<工作流目录>/<名字>.yaml`。每步给一份判据骨架：一条 rule（`path: data/journal/README.md`）加一条 human。`--note` 是工作流的一句话描述，不给就用一句默认。定义文件里不写凭证——读进来时按「工作区 id + 名字」现算。
+- 给 `--from`——把一份工作流导进来。先按 schema 验一遍，不是工作流的文件挡回来；重名挡回来，用 `--as` 换名；导入后落在 `<工作流目录>/`。`--as` 只跟 `--from` 一起用。
+
+## workflow get
 
 ```bash
-qtcloud-work workflow show <名字> [--json]
+qtcloud-work workflow get <名字> [--json]
+qtcloud-work workflow get <名字> --out <文件>
 ```
 
 看这条工作流的步骤、谁执行、各有几条 rule / agent / human；`--json` 的 `data` 带派生出的 `workflow_id` 与各步骤的 `step_ids`。
+
+给 `--out <文件>` 就把定义原样存成一份可带走的文件（导出），步骤、执行者、判据一字不改；目标是目录时，存成目录下的同名文件。这里的 `--out` 是导出落点本身，不再另存一份结果。
 
 ## workflow list
 
@@ -38,22 +45,6 @@ qtcloud-work workflow check <名字>
 - 描述里点到的小节须有 `contains` 判据覆盖——小节只认干净的名字（`##` 起的标题或引号里的短名），引号里的长句当叙述。
 
 占位（`{{report}}` / `{{journal}}` / `{{artifacts}}`）是运行时按产物落点展开的，不是写下的位置，不核。有一件对不上就退出码 1。
-
-## workflow export
-
-```bash
-qtcloud-work workflow export <名字> <文件>
-```
-
-把定义原样存成一份可带走的文件，步骤、执行者、判据一字不改。目标是目录时，存成目录下的同名文件。
-
-## workflow import
-
-```bash
-qtcloud-work workflow import <文件> [--as <名字>]
-```
-
-把一份工作流导进来。先按 schema 验一遍，不是工作流的文件挡回来；重名挡回来，用 `--as` 换名。导入后落在 `<工作流目录>/`。
 
 工作流是编排定义：一串步骤，每步写着谁做与怎么算完。
 

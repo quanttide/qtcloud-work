@@ -4,10 +4,10 @@
 
 ## 四个只读动作
 
-- `qtcloud-work search <名字> [--show]` 按名找文档，认文件名与篇内一级标题，精确不中模糊兜底，`--show` 连正文一起看；
-- `qtcloud-work catalog [--json] [--out 文件]` 按资产类别列出全部条目，`--out` 落一份 `{root, count, entries}`；
-- `qtcloud-work audit [--json] [--out 文件] [--make]` 审计「资产表有而工作区无」与「工作区有而未登记」，`--make` 补建缺的文档格，独立仓库那三格不凭空建；
-- `qtcloud-work material [路径…] [--json] [--out 文件]` 列材料的四字段与阶段，不给路径就扫 `data/journal` 与 `data/profile` 下的 md。
+- `qtcloud-work document list <名字> [--show]` 按名找文档，认文件名与篇内一级标题，精确不中模糊兜底，`--show` 连正文一起看；
+- `qtcloud-work document list [--json] [--out 文件]` 不给名字按资产类别列出全部条目，`--out` 落一份 `{root, count, entries}`；
+- `qtcloud-work workspace audit [--json] [--out 文件] [--make]` 审计「资产表有而工作区无」与「工作区有而未登记」，`--make` 补建缺的文档格，独立仓库那三格不凭空建；
+- `qtcloud-work material list [路径…] [--json] [--out 文件]` 列材料的四字段与阶段，不给路径就扫 `data/journal` 与 `data/profile` 下的 md。
 
 ## 判据：谁判
 
@@ -54,4 +54,4 @@ $XDG_DATA_HOME/qtcloud-work/workspaces/<工作区键>/   # 账本：归 CLI
 | `source` | 上级目录加文件名 |
 | `created_at` | 文件所在仓库首次提交的日期，退回文件名里的日期 |
 
-阶段由位置承担：落在 `journal` 下的是「原始」，其余是「材料」。`material --out` 落 `{count, materials}`，每条是 `path` 加这四个字段与 `stage`。
+阶段由位置承担：落在 `journal` 下的是「原始」，其余是「材料」。`material list --out` 落 `{count, materials}`，每条是 `path` 加这四个字段与 `stage`。

@@ -1,6 +1,6 @@
-//! 工作区与导览那一组的子命令分派。
+//! 工作区与导览那一组的子命令分派：文档（列与找）、工作区审计、材料、导览、探活。
 
-use super::super::{Cli, emit};
+use super::super::{Cli, DocumentCommand, MaterialCommand, WorkspaceCommand, emit};
 use crate::artifact;
 use crate::audit;
 use crate::catalog;
@@ -33,22 +33,32 @@ pub(crate) fn health(cli: &Cli) {
     health::health(&health::resolve_base(&cli.server), cli.json);
 }
 
-pub(crate) fn search(name: &str, show: bool, cli: &Cli) -> i32 {
+/// 文档：不给名字＝按资产类别列全部条目（原 catalog）；给名字＝按名找文档（原 search）。
+pub(crate) fn document(args: &DocumentCommand, cli: &Cli) -> i32 {
     let root = local::root(cli.root.as_deref());
-    let result =
-        search::search(&root, name, show).with_first(format!("工作区：{}", root.display()));
-    emit(result, cli)
+    match args {
+        DocumentCommand::List { name, show } => match name {
+            Some(name) => {
+                let result = search::search(&root, name, *show)
+                    .with_first(format!("工作区：{}", root.display()));
+                emit(result, cli)
+            }
+            None => emit(
+                catalog::catalog(&root).with_first(format!("工作区：{}", root.display())),
+                cli,
+            ),
+        },
+    }
 }
 
-pub(crate) fn catalog(cli: &Cli) -> i32 {
-    let root = local::root(cli.root.as_deref());
-    emit(
-        catalog::catalog(&root).with_first(format!("工作区：{}", root.display())),
-        cli,
-    )
+/// 工作区：审计资产表与工作区（核对动作，保留 audit 一词）。
+pub(crate) fn workspace(args: &WorkspaceCommand, cli: &Cli) -> i32 {
+    match args {
+        WorkspaceCommand::Audit { make } => audit(*make, cli),
+    }
 }
 
-pub(crate) fn audit(make: bool, cli: &Cli) -> i32 {
+fn audit(make: bool, cli: &Cli) -> i32 {
     let root = local::root(cli.root.as_deref());
     if cli.dry_run {
         let missing = artifact::missing(&root);
@@ -69,11 +79,19 @@ pub(crate) fn audit(make: bool, cli: &Cli) -> i32 {
     )
 }
 
-pub(crate) fn material(paths: &[String], cli: &Cli) -> i32 {
+pub(crate) fn material(args: &MaterialCommand, cli: &Cli) -> i32 {
     let root = local::root(cli.root.as_deref());
-    let paths = if paths.is_empty() { None } else { Some(paths) };
-    emit(
-        material::material(&root, paths).with_first(format!("工作区：{}", root.display())),
-        cli,
-    )
+    match args {
+        MaterialCommand::List { paths } => {
+            let paths = if paths.is_empty() {
+                None
+            } else {
+                Some(paths.as_slice())
+            };
+            emit(
+                material::material(&root, paths).with_first(format!("工作区：{}", root.display())),
+                cli,
+            )
+        }
+    }
 }

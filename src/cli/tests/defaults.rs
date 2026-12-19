@@ -12,7 +12,7 @@ fn 四处位置缺省各是什么行为() {
     // 一、不写 --root：用当前目录，并把用的是哪个根印出来
     let fix = Fixture::new("defaults");
     fix.file("data/insight/试.md", "# 试\n");
-    let found = fix.run(false, &["search", "试"]);
+    let found = fix.run(false, &["document", "list", "试"]);
     assert!(found.ok(), "缺省该用当前目录: {}", found.crop());
     assert!(
         found.crop().contains(&fix.root.display().to_string()),
@@ -73,7 +73,7 @@ fn 四处位置缺省各是什么行为() {
             "--data",
             fix.data.to_str().unwrap(),
             "workflow",
-            "show",
+            "get",
             "账本里的",
         ],
     );

@@ -360,7 +360,7 @@ fn put成功上传整份正文() {
         &provider.base,
         &[
             "artifact",
-            "put",
+            "update",
             "report/review-ui-shot-v2.md",
             file.to_str().unwrap(),
             "--json",
@@ -411,7 +411,7 @@ fn put带if_match发出头部() {
         &provider.base,
         &[
             "artifact",
-            "put",
+            "update",
             "report/review-ui-shot-v2.md",
             file.to_str().unwrap(),
             "--if-match",
@@ -447,7 +447,7 @@ fn put_409冲突报重读再写() {
         &provider.base,
         &[
             "artifact",
-            "put",
+            "update",
             "report/review-ui-shot-v2.md",
             file.to_str().unwrap(),
             "--if-match",
@@ -476,7 +476,7 @@ fn dry_run只说不传() {
         &provider.base,
         &[
             "artifact",
-            "put",
+            "update",
             "report/review-ui-shot-v2.md",
             file.to_str().unwrap(),
             "--dry-run",
@@ -486,4 +486,162 @@ fn dry_run只说不传() {
     assert!(dry.crop().contains("预演"), "{}", dry.crop());
     assert!(dry.crop().contains("将上传产物"), "{}", dry.crop());
     assert!(provider.requests().is_empty(), "--dry-run 不该发请求");
+}
+
+const LIST_PATH: &str = "/workspaces/daily/categories/report/artifacts";
+
+#[test]
+fn list列出类别下的产物元信息() {
+    let fix = Fixture::new("artifact-list");
+    write_identity(&fix, "daily");
+    let provider = FakeProvider::start(|request| {
+        if request.method == "GET" && request.target == LIST_PATH {
+            Reply::json(
+                200,
+                json!({"artifacts":[
+                    {"name":"review.md","size":12,"etag":"\"E1\"","updated_at":"2026-12-19T12:00:00+08:00"},
+                    {"name":"draft.md","size":3,"etag":"\"E2\"","updated_at":"2026-12-19T11:00:00+08:00"}
+                ]}),
+            )
+        } else {
+            Reply::json(
+                404,
+                json!({"error":{"code":"not_found","message":"产物不存在"}}),
+            )
+        }
+    });
+
+    let listed = run_artifact(
+        &fix,
+        &provider.base,
+        &["artifact", "list", "report", "--json"],
+    );
+    assert!(listed.ok(), "{}", listed.crop());
+    let payload: Json = serde_json::from_str(listed.stdout().trim()).expect("list JSON");
+    assert_eq!(payload["data"]["artifacts"][0]["name"], "review.md");
+    assert_eq!(payload["data"]["artifacts"][1]["size"], 3);
+
+    let text = run_artifact(&fix, &provider.base, &["artifact", "list", "report"]);
+    assert!(text.ok(), "{}", text.crop());
+    assert!(text.crop().contains("review.md"), "{}", text.crop());
+    assert!(text.crop().contains("draft.md"), "{}", text.crop());
+    let requests = provider.requests();
+    assert_eq!(requests[0].method, "GET");
+    assert_eq!(requests[0].target, LIST_PATH);
+}
+
+#[test]
+fn create先读一次确认不存在() {
+    let fix = Fixture::new("artifact-create");
+    write_identity(&fix, "daily");
+    let file = fix.root.join("upload.md");
+    common::write(&file, CONTENT);
+    let provider = FakeProvider::start(|request| {
+        match (request.method.as_str(), request.target.as_str()) {
+            ("GET", PATH) => Reply::json(
+                404,
+                json!({"error":{"code":"not_found","message":"产物不存在"}}),
+            ),
+            ("PUT", PATH) => Reply::json(
+                200,
+                json!({"name":"review-ui-shot-v2.md","size":CONTENT.len(),"etag":"\"NEW\"","updatedAt":"2026-12-19T12:00:00+08:00"}),
+            ),
+            _ => Reply::json(
+                404,
+                json!({"error":{"code":"not_found","message":"产物不存在"}}),
+            ),
+        }
+    });
+
+    let made = run_artifact(
+        &fix,
+        &provider.base,
+        &[
+            "artifact",
+            "create",
+            "report/review-ui-shot-v2.md",
+            file.to_str().unwrap(),
+        ],
+    );
+    assert!(made.ok(), "{}", made.crop());
+    assert!(made.crop().contains("已上传产物"), "{}", made.crop());
+    let requests = provider.requests();
+    assert_eq!(requests.len(), 2, "先 GET 一次再 PUT");
+    assert_eq!(requests[0].method, "GET");
+    assert_eq!(requests[1].method, "PUT");
+    assert_eq!(requests[1].body, CONTENT);
+}
+
+#[test]
+fn create已存在时报冲突并提示改用update() {
+    let fix = Fixture::new("artifact-create-conflict");
+    write_identity(&fix, "daily");
+    let file = fix.root.join("upload.md");
+    common::write(&file, CONTENT);
+    let provider = FakeProvider::start(|request| {
+        if request.method == "GET" && request.target == PATH {
+            Reply::body(200, CONTENT, "\"OLD\"")
+        } else {
+            Reply::json(200, json!({}))
+        }
+    });
+
+    let made = run_artifact(
+        &fix,
+        &provider.base,
+        &[
+            "artifact",
+            "create",
+            "report/review-ui-shot-v2.md",
+            file.to_str().unwrap(),
+        ],
+    );
+    assert!(!made.ok(), "已存在该报冲突退出非零：{}", made.crop());
+    assert!(made.crop().contains("产物已存在"), "{}", made.crop());
+    assert!(made.crop().contains("artifact update"), "{}", made.crop());
+    let requests = provider.requests();
+    assert_eq!(requests.len(), 1, "存在就挡，不再 PUT");
+    assert_eq!(requests[0].method, "GET");
+}
+
+#[test]
+fn delete动作与预演() {
+    let fix = Fixture::new("artifact-delete");
+    write_identity(&fix, "daily");
+    let provider = FakeProvider::start(|request| {
+        if request.method == "DELETE" && request.target == PATH {
+            Reply::json(204, json!({}))
+        } else {
+            Reply::json(
+                404,
+                json!({"error":{"code":"not_found","message":"产物不存在"}}),
+            )
+        }
+    });
+
+    let dry = run_artifact(
+        &fix,
+        &provider.base,
+        &[
+            "artifact",
+            "delete",
+            "report/review-ui-shot-v2.md",
+            "--dry-run",
+        ],
+    );
+    assert!(dry.ok(), "{}", dry.crop());
+    assert!(dry.crop().contains("预演"), "{}", dry.crop());
+    assert!(provider.requests().is_empty(), "--dry-run 不该发请求");
+
+    let removed = run_artifact(
+        &fix,
+        &provider.base,
+        &["artifact", "delete", "report/review-ui-shot-v2.md"],
+    );
+    assert!(removed.ok(), "{}", removed.crop());
+    assert!(removed.crop().contains("已删产物"), "{}", removed.crop());
+    let requests = provider.requests();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0].method, "DELETE");
+    assert_eq!(requests[0].target, PATH);
 }

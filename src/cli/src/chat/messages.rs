@@ -44,7 +44,7 @@ pub fn messages(client: &Client, conversation: &str) -> Outcome {
             .push(format!("{role}{suffix}  {created}  {content}"));
     }
     if items.is_empty() {
-        result.lines = vec!["还没有消息：qtcloud-work chat send <对话> <消息>".to_string()];
+        result.lines = vec!["还没有消息：qtcloud-work message create <对话> <消息>".to_string()];
     }
     result.data = Some(value);
     result

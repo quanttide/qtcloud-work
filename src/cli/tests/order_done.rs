@@ -21,7 +21,7 @@ fn human_step_recorded_by_hand() {
     );
 
     // 闸门先在：还没放的 human 判据，待拍板清单里看得见。
-    let before = fix.run_ledger(&["order", "show", "数据归仓"]);
+    let before = fix.run_ledger(&["order", "get", "数据归仓"]);
     assert!(
         before.crop().contains("闸门：指令：创始人过目"),
         "没放的闸门该在待拍板清单里: {}",
@@ -66,7 +66,7 @@ fn human_step_recorded_by_hand() {
     );
 
     // 记完的两站不再进待拍板清单。
-    let after = fix.run_ledger(&["order", "show", "数据归仓"]);
+    let after = fix.run_ledger(&["order", "get", "数据归仓"]);
     let shown = after.crop();
     assert!(!shown.contains("闸门："), "放完的闸门不该再挂: {shown}");
     assert!(shown.contains("走完了"), "两站都过该走完: {shown}");

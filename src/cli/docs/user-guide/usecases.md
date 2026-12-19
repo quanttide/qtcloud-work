@@ -86,7 +86,7 @@ qtcloud-work order done 数据归仓 指令 --note "目标/步骤/验收 已写"
 ```bash
 qtcloud-work order next review-ui-shot      # 第一笔：判 ✗，照记
 qtcloud-work order next review-ui-shot      # 重走：判 ✓，追加在后
-qtcloud-work order journal review-ui-shot   # 两笔都在账上
+qtcloud-work order record create review-ui-shot   # 两笔都在账上
 ```
 
 想抹掉重写？账本拒绝：同 `id` 即拒（复制的账）、`seq` 跳号即拒（被抽走的账）、时刻倒流即拒（倒流的账不可信）。流水是账，账不改。
@@ -97,7 +97,7 @@ qtcloud-work order journal review-ui-shot   # 两笔都在账上
 
 ```bash
 qtcloud-work workflow create AI冒烟 --steps 问候
-qtcloud-work workflow show AI冒烟 --json   # data.workflow_id 是现算出来的
+qtcloud-work workflow get AI冒烟 --json   # data.workflow_id 是现算出来的
 ```
 
 同一个工作区里读一百次是同一枚；同名工作流在另一个工作区，凭证就换了一枚——账不会记串。工单与工作记录的凭证由程序发，落笔后不变。

@@ -28,10 +28,10 @@ cargo build --release
 qtcloud-work workflow create 课程档案比对 --steps 定位,比对,结论 --note "比对两边的档案"
 qtcloud-work order create 课程档案比对 --workflow 课程档案比对
 qtcloud-work order next 课程档案比对
-qtcloud-work order show 课程档案比对
+qtcloud-work order get 课程档案比对
 ```
 
-`workflow create` 写下一份 YAML；`order create` 开一件工单；`order next` 走下一步——机器路径交给 AI，人做的步骤轮到你；`order show` 看步骤状态、流水与待拍板的闸门。
+`workflow create` 写下一份 YAML；`order create` 开一件工单；`order next` 走下一步——机器路径交给 AI，人做的步骤轮到你；`order get` 看步骤状态、流水与待拍板的闸门。
 
 ## 边界
 

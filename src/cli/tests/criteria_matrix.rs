@@ -25,7 +25,7 @@ fn 全过但有闸门_等人放行() {
     let stepped = fix.run_ledger(&["order", "next", "试一条"]);
     assert!(stepped.ok(), "程序核过的半程该算过: {}", stepped.crop());
     assert!(
-        fix.run_ledger(&["order", "show", "试一条"])
+        fix.run_ledger(&["order", "get", "试一条"])
             .crop()
             .contains("闸门：一步：创始人点头"),
         "human 判据该进待拍板清单"
@@ -54,7 +54,7 @@ fn rule判不过_下一步还是它() {
     fix.run_full(true, &["order", "create", "试一条", "--workflow", "试一条"]);
     let stepped = fix.run_ledger(&["order", "next", "试一条"]);
     assert!(!stepped.ok(), "rule 不过不该算过: {}", stepped.crop());
-    let view = fix.run_ledger(&["order", "show", "试一条"]);
+    let view = fix.run_ledger(&["order", "get", "试一条"]);
     assert!(
         view.crop().contains("下一步：一步"),
         "rule 不过时下一步还是它: {}",
@@ -97,7 +97,7 @@ fn 人的步骤_rule不过_记没过() {
     );
     let done = fix.run_ledger(&["order", "done", "试一条", "一步", "--note", "写了"]);
     assert!(!done.ok(), "rule 不过不该算过: {}", done.crop());
-    let view = fix.run_ledger(&["order", "show", "试一条"]);
+    let view = fix.run_ledger(&["order", "get", "试一条"]);
     assert!(
         view.crop().contains("下一步：一步"),
         "还是它: {}",

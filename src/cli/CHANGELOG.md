@@ -4,6 +4,49 @@
 
 ## [Unreleased]
 
+## [0.1.1-alpha.3] - 2026-12-19
+
+命令面从动词式换代成「资源 + 动作」：一律 `<资源> <动作> [定位]`，动作只用五个词 `list` / `get` / `create` / `update` / `delete`；非 CRUD 的动作（核对、流转）保留原动词，归到所属资源下。旧名不留别名（alpha 期一次改净）。`--json` 结果信封（`ok` / `lines` / `columns` / `rows` / `data`）、退出码（0 通过 / 1 运行错误）、`--dry-run` 语义、四处位置装载与 `--server` / 令牌环境变量语义一律不动，业务逻辑不变。
+
+### Changed
+
+命令面换代（旧 → 新迁移表，逐条）：
+
+| 旧 | 新 |
+| :-- | :-- |
+| `search <名字> [--show]` | `document list <名字> [--show]` |
+| `catalog` | `document list`（不给名字，按资产类别列全部条目） |
+| `audit [--make]` | `workspace audit [--make]` |
+| `material [<路径>…]` | `material list [<路径>…]` |
+| `workflow show <名字>` | `workflow get <名字>` |
+| `workflow export <名字> <文件>` | `workflow get <名字> --out <文件>` |
+| `workflow import <文件> [--as <名字>]` | `workflow create --from <文件> [--as <名字>]` |
+| `workflow create <名字> --steps 甲,乙 [--note]` | 名不变（位置参数名字与 `--from` 二者取一） |
+| `workflow list` / `workflow check <名字>` | 名不变 |
+| `order show <名字>` | `order get <名字>` |
+| `order journal <名字> <一段话>` | `order record create <名字> <一段话>`（工单下的子资源 `record`） |
+| `order create` / `list` / `next` / `done` / `delete` | 名不变 |
+| `chat show <对话>` | `chat get <对话>` |
+| `chat messages <对话>` | `message list <对话>` |
+| `chat send <对话> <消息> [--workspace]` | `message create <对话> <消息> [--workspace]` |
+| `chat changes <对话> [--workspace]` | `change list <对话> [--workspace]` |
+| `chat apply <对话> [--workspace]` | `change apply <对话> [--workspace]`（`apply` 保留原动词） |
+| `chat create` / `chat list` / `chat delete` | 名不变 |
+| `artifact put <类别>/<产物> <文件> [--workspace] [--if-match ETag]` | `artifact update <类别>/<产物> <文件> [--workspace] [--if-match ETag]` |
+| `artifact get <类别>/<产物> [--workspace]` | 名不变 |
+| `help [话题]` / `health` | 名不变 |
+
+- 顶层资源由「工作区四动词 + 工作流 / 工单 / 对话 / 产物」换为 `document` / `workspace` / `material` / `workflow` / `order` / `chat` / `message` / `change` / `artifact`（外加 `help` / `health`）；`search` 与 `catalog` 合并成 `document list` 两种形态，`audit` 归进 `workspace audit`，`material` 补 `list` 动作。
+- `workflow get --out <文件>` 的 `--out` 是导出落点本身（不再另存一份结果信封）；`workflow create` 的位置参数名字与 `--from` 二者取一，`--as` 只跟 `--from` 一起用；两者都缺或都给即报错（退出码 1）。
+- 导览、接口参考（`search.md` 与 `catalog.md` 合并进 `document.md`，`audit.md` 改名 `workspace.md`）、README 命令表与依赖表同步；`docs/api-references/index.md` 清单更新。
+
+### Added
+
+- 顶层资源 `message`：`message list <对话>`（原 `chat messages`，历史正序）与 `message create <对话> <消息> [--workspace]`（原 `chat send`，SSE 流式印 token、工具事件走标准错误）；对应 provider 的 `GET` / `POST /chat/{conversationId}/messages`。接口参考新增 `docs/api-references/message.md`。
+- 顶层资源 `change`：`change list <对话> [--workspace]`（原 `chat changes`）与 `change apply <对话> [--workspace]`（原 `chat apply`，`--dry-run` 只列不写），非 CRUD 动作 `apply` 保留原动词；对应 provider 的 `/chat/{conversationId}/workspace/changes` 与 `/workspace/apply`。接口参考新增 `docs/api-references/change.md`。
+- `artifact` 补三个动作，对应 provider 原本就有的产物端点：`artifact list <类别> [--workspace]`（`GET …/categories/{category}/artifacts`，列 `{name,size,etag,updated_at}`）；`artifact create <类别>/<产物> <文件> [--workspace]`（先读一次确认不存在，存在则报冲突并提示改用 `artifact update`，不存在再整份上传）；`artifact delete <类别>/<产物> [--workspace]`（`DELETE`，回 204 幂等）；`create` / `delete` 支持 `--dry-run`。
+- 测试：新增 `tests/command_face.rs`（`workflow get --out`、`workflow create --from`、`order record create` 与二者取一的挡法）；`tests/artifact.rs` 补 `list` / `create`（不存在与已存在）/ `delete`（含 `--dry-run`）；`tests/contract.rs` 钉住 `--help` 与导览不再出现旧命令名。
+
 ## [0.1.1-alpha.2] - 2026-12-19
 
 补上工作区产物的远端读写：两个动作走 provider 的产物接口，现有命令一条不动。

@@ -6,7 +6,17 @@ use crate::outcome::Outcome;
 use serde_json::Value as Json;
 
 pub(crate) fn emit(result: Outcome, cli: &Cli) -> i32 {
-    if let Some(out) = &cli.out {
+    write(result, cli, true)
+}
+
+/// 不发全局 `--out` 的发射：`workflow get --out <文件>` 里那个 `--out` 是导出落点本身，
+/// 不再另存一份结果。
+pub(crate) fn emit_export(result: Outcome, cli: &Cli) -> i32 {
+    write(result, cli, false)
+}
+
+fn write(result: Outcome, cli: &Cli, use_out: bool) -> i32 {
+    if use_out && let Some(out) = &cli.out {
         // `--out` 落的是原文那一栏（`--json` 的四样里那一栏的内容）。
         catalog::write_json(out, &result.to_output_json());
     }

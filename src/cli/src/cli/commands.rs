@@ -1,4 +1,5 @@
-//! clap 的命令树：工作流与工单两组动词式子命令。
+//! clap 的命令树：资源 + 动作——一律 `<资源> <动作> [定位]`，动作只用五个词
+//! list / get / create / update / delete；非 CRUD 的动作（核对、流转）保留原动词，归到所属资源下。
 //!
 //! 命令面与规格端点表一一对应（端点表里没有的操作，命令行里也没有）；
 //! 全局选项（位置装载）在 [`super::Cli`]。
@@ -6,45 +7,41 @@
 use clap::Subcommand;
 
 mod artifact;
+mod change;
 mod chat;
+mod document;
+mod material;
+mod message;
+mod workspace;
+
 pub(crate) use artifact::ArtifactCommand;
+pub(crate) use change::ChangeCommand;
 pub(crate) use chat::ChatCommand;
+pub(crate) use document::DocumentCommand;
+pub(crate) use material::MaterialCommand;
+pub(crate) use message::MessageCommand;
+pub(crate) use workspace::WorkspaceCommand;
 
 #[derive(Subcommand)]
 pub(crate) enum Command {
-    /// 按名找文档
+    /// 文档：按资产类别列条目，或按名字找文档
     #[command(
-        after_help = "例子：\n  qtcloud-work search 材料\n  qtcloud-work search 材料 --show\n细节看 docs/api-references/search.md"
+        after_help = "例子：\n  qtcloud-work document list\n  qtcloud-work document list 材料 --show\n细节看 docs/api-references/document.md",
+        subcommand
     )]
-    Search {
-        /// 要找的名字
-        name: String,
-        /// 连正文一起打印
-        #[arg(long)]
-        show: bool,
-    },
-    /// 按资产类别列出工作区里的全部条目
+    Document(DocumentCommand),
+    /// 工作区：审计资产表与工作区（核对动作）
     #[command(
-        after_help = "例子：\n  qtcloud-work catalog\n  qtcloud-work catalog --json\n细节看 docs/api-references/catalog.md"
+        after_help = "例子：\n  qtcloud-work workspace audit\n  qtcloud-work workspace audit --make --dry-run\n细节看 docs/api-references/workspace.md",
+        subcommand
     )]
-    Catalog,
-    /// 审计工作区：资产表有而工作区无、工作区有而未登记
+    Workspace(WorkspaceCommand),
+    /// 材料：列材料的四字段与阶段
     #[command(
-        after_help = "例子：\n  qtcloud-work audit\n  qtcloud-work audit --make --dry-run\n细节看 docs/api-references/audit.md"
+        after_help = "例子：\n  qtcloud-work material list\n  qtcloud-work material list data/journal/iGuo/2026-09-11.md\n细节看 docs/api-references/material.md",
+        subcommand
     )]
-    Audit {
-        /// 补建缺的文档格
-        #[arg(long)]
-        make: bool,
-    },
-    /// 列材料的四字段与阶段
-    #[command(
-        after_help = "例子：\n  qtcloud-work material\n  qtcloud-work material data/journal/iGuo/2026-09-11.md\n细节看 docs/api-references/material.md"
-    )]
-    Material {
-        /// 要看的路径；不给就扫 data/journal 与 data/profile 下的 md
-        paths: Vec<String>,
-    },
+    Material(MaterialCommand),
     /// 工作流：过程的定义——一串有序的步骤，每步写着谁做与怎么算完
     #[command(
         after_help = "例子：\n  qtcloud-work workflow create 试一条 --steps 甲,乙\n细节看 docs/api-references/workflow.md",
@@ -63,9 +60,21 @@ pub(crate) enum Command {
         subcommand
     )]
     Chat(ChatCommand),
+    /// 消息：对话里的消息历史与发言（需设 QTCLOUD_WORK_TOKEN）
+    #[command(
+        after_help = "例子：\n  qtcloud-work message list 01J对话\n  qtcloud-work message create 01J对话 总结一下\n细节看 docs/api-references/message.md",
+        subcommand
+    )]
+    Message(MessageCommand),
+    /// 变更：对话写下的工作区产物变更（需设 QTCLOUD_WORK_TOKEN）
+    #[command(
+        after_help = "例子：\n  qtcloud-work change list 01J对话\n  qtcloud-work change apply 01J对话 --dry-run\n细节看 docs/api-references/change.md",
+        subcommand
+    )]
+    Change(ChangeCommand),
     /// 产物：provider 的工作区产物读写接口（需设 QTCLOUD_WORK_TOKEN）
     #[command(
-        after_help = "例子：\n  qtcloud-work artifact get report/review.md\n  qtcloud-work artifact put report/review.md ./review.md\n细节看 docs/api-references/artifact.md",
+        after_help = "例子：\n  qtcloud-work artifact get report/review.md\n  qtcloud-work artifact update report/review.md ./review.md\n细节看 docs/api-references/artifact.md",
         subcommand
     )]
     Artifact(ArtifactCommand),
@@ -86,27 +95,36 @@ pub(crate) enum Command {
 
 #[derive(Subcommand)]
 pub(crate) enum WorkflowCommand {
-    /// 写一条工作流：步骤各配一份判据骨架
+    /// 写一条工作流：步骤各配一份判据骨架；给 --from 就从文件导入
     #[command(
-        after_help = "例子：\n  qtcloud-work workflow create 试一条 --steps 甲,乙 --note 试\n细节看 docs/api-references/workflow.md"
+        after_help = "例子：\n  qtcloud-work workflow create 试一条 --steps 甲,乙 --note 试\n  qtcloud-work workflow create --from /tmp/试一条.yaml --as 另一条\n细节看 docs/api-references/workflow.md"
     )]
     Create {
-        /// 工作流名（文件名即工作流名）
-        name: String,
+        /// 工作流名（文件名即工作流名）；与 --from 二者取一
+        name: Option<String>,
         /// 步骤，逗号分开：甲,乙,丙
         #[arg(long, default_value = "")]
         steps: String,
         /// 这条工作流是干什么的
         #[arg(long, default_value = "")]
         note: String,
+        /// 从这份工作流文件导进来（先照 schema 验，重名挡）
+        #[arg(long = "from")]
+        from: Option<std::path::PathBuf>,
+        /// 导入时另起名字（只跟 --from 一起用）
+        #[arg(long = "as", default_value = "")]
+        as_name: String,
     },
-    /// 看这条工作流的步骤与判据
+    /// 看这条工作流的步骤与判据；给 --out 就原样存成一份可带走的文件
     #[command(
-        after_help = "例子：\n  qtcloud-work workflow show 试一条\n细节看 docs/api-references/workflow.md"
+        after_help = "例子：\n  qtcloud-work workflow get 试一条\n  qtcloud-work workflow get 试一条 --out /tmp/试一条.yaml\n细节看 docs/api-references/workflow.md"
     )]
-    Show {
+    Get {
         /// 工作流名
         name: String,
+        /// 存成一份可带走的文件（导出；目录则落同名文件）
+        #[arg(long)]
+        out: Option<std::path::PathBuf>,
     },
     /// 有哪些工作流
     #[command(
@@ -120,27 +138,6 @@ pub(crate) enum WorkflowCommand {
     Check {
         /// 工作流名
         name: String,
-    },
-    /// 存成一份可带走的文件
-    #[command(
-        after_help = "例子：\n  qtcloud-work workflow export 试一条 /tmp/试一条.yaml\n细节看 docs/api-references/workflow.md"
-    )]
-    Export {
-        /// 工作流名
-        name: String,
-        /// 落到哪（目录则落同名文件）
-        target: std::path::PathBuf,
-    },
-    /// 导进来一份工作流文件（先照 schema 验，重名挡）
-    #[command(
-        after_help = "例子：\n  qtcloud-work workflow import /tmp/试一条.yaml --as 另一条\n细节看 docs/api-references/workflow.md"
-    )]
-    Import {
-        /// 从哪读
-        file: std::path::PathBuf,
-        /// 导入时另起名字
-        #[arg(long = "as", default_value = "")]
-        as_name: String,
     },
 }
 
@@ -162,9 +159,9 @@ pub(crate) enum OrderCommand {
     },
     /// 读全貌：封面加全量流水，进度照流水推导
     #[command(
-        after_help = "例子：\n  qtcloud-work order show 试一条\n细节看 docs/api-references/order.md"
+        after_help = "例子：\n  qtcloud-work order get 试一条\n细节看 docs/api-references/order.md"
     )]
-    Show {
+    Get {
         /// 工单名
         name: String,
     },
@@ -201,16 +198,12 @@ pub(crate) enum OrderCommand {
         #[arg(long, default_value = "")]
         note: String,
     },
-    /// 日志：叙事落产物
+    /// 记录：工单下的子资源——日志收叙事
     #[command(
-        after_help = "例子：\n  qtcloud-work order journal 试一条 「这次为什么这么做」\n细节看 docs/api-references/order.md"
+        after_help = "例子：\n  qtcloud-work order record create 试一条 「这次为什么这么做」\n细节看 docs/api-references/order.md",
+        subcommand
     )]
-    Journal {
-        /// 工单名
-        name: String,
-        /// 要写进日志的一段话
-        words: String,
-    },
+    Record(RecordCommand),
     /// 删一张白纸：流水非空即拒
     #[command(
         after_help = "例子：\n  qtcloud-work order delete 试一条\n细节看 docs/api-references/order.md"
@@ -218,5 +211,19 @@ pub(crate) enum OrderCommand {
     Delete {
         /// 工单名
         name: String,
+    },
+}
+
+#[derive(Subcommand)]
+pub(crate) enum RecordCommand {
+    /// 日志：叙事落产物，不记流水
+    #[command(
+        after_help = "例子：\n  qtcloud-work order record create 试一条 「这次为什么这么做」\n细节看 docs/api-references/order.md"
+    )]
+    Create {
+        /// 工单名
+        name: String,
+        /// 要写进日志的一段话
+        words: String,
     },
 }

@@ -288,7 +288,7 @@ fn 对话的建列看删四个动作() {
     let payload: Json = serde_json::from_str(listed.stdout().trim()).expect("list JSON");
     assert_eq!(payload["data"]["conversations"][0]["id"], "c1");
 
-    let shown = run_chat(&fix, &provider.base, &["chat", "show", "c1"]);
+    let shown = run_chat(&fix, &provider.base, &["chat", "get", "c1"]);
     assert!(shown.ok(), "{}", shown.crop());
     assert!(shown.crop().contains("整理资料"), "{}", shown.crop());
 
@@ -321,12 +321,16 @@ fn 消息历史与流式发言() {
         }
     });
 
-    let history = run_chat(&fix, &provider.base, &["chat", "messages", "c1", "--json"]);
+    let history = run_chat(&fix, &provider.base, &["message", "list", "c1", "--json"]);
     assert!(history.ok(), "{}", history.crop());
     let payload: Json = serde_json::from_str(history.stdout().trim()).expect("messages JSON");
     assert_eq!(payload["data"]["messages"].as_array().unwrap().len(), 2);
 
-    let sent = run_chat(&fix, &provider.base, &["chat", "send", "c1", "总结一下"]);
+    let sent = run_chat(
+        &fix,
+        &provider.base,
+        &["message", "create", "c1", "总结一下"],
+    );
     assert!(sent.ok(), "{}", sent.crop());
     assert_eq!(
         sent.stdout(),
@@ -347,8 +351,8 @@ fn 消息历史与流式发言() {
         &fix,
         &provider.base,
         &[
-            "chat",
-            "send",
+            "message",
+            "create",
             "c1",
             "再来",
             "--workspace",
@@ -385,26 +389,30 @@ fn 工作区变更与写回及预演() {
         }
     });
 
-    let missing = run_chat(&fix, &provider.base, &["chat", "changes", "c1"]);
+    let missing = run_chat(&fix, &provider.base, &["change", "list", "c1"]);
     assert!(!missing.ok(), "两者都没有该报错：{}", missing.crop());
     assert!(missing.crop().contains("缺工作区名"), "{}", missing.crop());
     assert!(missing.crop().contains("--workspace"), "{}", missing.crop());
     assert!(provider.requests().is_empty(), "缺工作区名不该发请求");
 
     write_identity(&fix, "daily");
-    let listed = run_chat(&fix, &provider.base, &["chat", "changes", "c1"]);
+    let listed = run_chat(&fix, &provider.base, &["change", "list", "c1"]);
     assert!(listed.ok(), "{}", listed.crop());
     assert!(listed.crop().contains("report.md"), "{}", listed.crop());
 
     let other = run_chat(
         &fix,
         &provider.base,
-        &["chat", "changes", "c1", "--workspace", "other"],
+        &["change", "list", "c1", "--workspace", "other"],
     );
     assert!(other.ok(), "{}", other.crop());
 
     let before = provider.requests().len();
-    let dry = run_chat(&fix, &provider.base, &["chat", "apply", "c1", "--dry-run"]);
+    let dry = run_chat(
+        &fix,
+        &provider.base,
+        &["change", "apply", "c1", "--dry-run"],
+    );
     assert!(dry.ok(), "{}", dry.crop());
     assert!(dry.crop().contains("预演"), "{}", dry.crop());
     assert!(dry.crop().contains("report.md"), "{}", dry.crop());
@@ -416,7 +424,7 @@ fn 工作区变更与写回及预演() {
         "/chat/c1/workspace/changes?workspace=daily"
     );
 
-    let applied = run_chat(&fix, &provider.base, &["chat", "apply", "c1"]);
+    let applied = run_chat(&fix, &provider.base, &["change", "apply", "c1"]);
     assert!(applied.ok(), "{}", applied.crop());
     assert!(applied.crop().contains("已写回 1 项"), "{}", applied.crop());
     let requests = provider.requests();
@@ -440,13 +448,13 @@ fn provider错误体与流内错误都退出非零() {
         _ => Reply::json(404, json!({"error":{"code":"not_found","message":"没有"}})),
     });
 
-    let missing = run_chat(&fix, &provider.base, &["chat", "show", "nope"]);
+    let missing = run_chat(&fix, &provider.base, &["chat", "get", "nope"]);
     assert!(!missing.ok(), "404 该退出非零：{}", missing.crop());
     assert!(missing.crop().contains("HTTP 404"), "{}", missing.crop());
     assert!(missing.crop().contains("not_found"), "{}", missing.crop());
     assert!(missing.crop().contains("对话不存在"), "{}", missing.crop());
 
-    let failed = run_chat(&fix, &provider.base, &["chat", "send", "c1", "试"]);
+    let failed = run_chat(&fix, &provider.base, &["message", "create", "c1", "试"]);
     assert!(!failed.ok(), "流内 error 该退出非零：{}", failed.crop());
     assert!(failed.crop().contains("上游挂了"), "{}", failed.crop());
 }

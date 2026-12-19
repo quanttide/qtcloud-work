@@ -9,8 +9,8 @@
 - `workers/`——交给智能体的执行器：`agent.rs` 把工单现场凑成话术要的数据、判、记；
 - `adapters/`——边界外的东西：`pi.rs` 非交互起命令行 AI `pi`、读回结论；
 - `health.rs`——provider 探活：`GET /health`，基地址优先级 `--server` > 环境变量 `QTCLOUD_WORK_API_BASE_URL` > 默认网关；
-- `chat/`——provider 对话接口：八个动作（`create` / `list` / `show` / `delete` / `messages` / `send` / `changes` / `apply`），请求走 `remote` 公共请求层；
-- `remote/`——provider 公共请求层：令牌装载（`QTCLOUD_WORK_TOKEN` 放 `X-Qtcloud-Work-Token` 头）、基地址（沿用 `health::resolve_base`）、JSON / 正文请求与错误映射；`chat` 与 `artifact` 共用；产物接口的 `get` / `put`（按 `<类别>/<产物>` 读正文与整份上传、`If-Match` 乐观锁）也落在这里。
+- `chat/`——provider 对话接口：按资源分三组动作——`chat` 建/列/看/删对话（`conversations.rs`）、`message` 看历史与发言（`messages.rs`）、`change` 列变更与写回（`workspace.rs`）；请求走 `remote` 公共请求层；
+- `remote/`——provider 公共请求层：令牌装载（`QTCLOUD_WORK_TOKEN` 放 `X-Qtcloud-Work-Token` 头）、基地址（沿用 `health::resolve_base`）、JSON / 正文请求与错误映射；`chat` / `message` / `change` 与 `artifact` 共用；产物接口落在这里：`artifact.rs` 管读（`Target` / `parse_target` / `fetch` / `list`），`upload.rs` 管写（`put` / `create` / `remove`，`If-Match` 乐观锁）。
 
 ## 入口的边界
 

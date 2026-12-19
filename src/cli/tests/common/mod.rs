@@ -175,12 +175,12 @@ impl Fixture {
         read(&self.data.join("workorders").join(format!("{name}.yaml")))
     }
 
-    /// 派生凭证：从 `workflow show --json` 的 `data.workflow_id` 读出。
+    /// 派生凭证：从 `workflow get --json` 的 `data.workflow_id` 读出。
     pub fn workflow_id(&self, name: &str) -> String {
-        let shown = self.run_ledger(&["workflow", "show", name, "--json"]);
-        assert!(shown.ok(), "workflow show 没跑通: {}", shown.crop());
+        let shown = self.run_ledger(&["workflow", "get", name, "--json"]);
+        assert!(shown.ok(), "workflow get 没跑通: {}", shown.crop());
         let payload: Json =
-            serde_json::from_str(shown.stdout().trim()).expect("workflow show 的 JSON 读不出来");
+            serde_json::from_str(shown.stdout().trim()).expect("workflow get 的 JSON 读不出来");
         payload["data"]["workflow_id"]
             .as_str()
             .expect("data.workflow_id 缺了")

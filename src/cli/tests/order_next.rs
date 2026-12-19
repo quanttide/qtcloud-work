@@ -52,7 +52,7 @@ fn take_one_agent_step_through_pi() {
         "审查判 ✗ 时这一步不该算过: {}",
         stepped.crop()
     );
-    let view = judged_out.run_ledger(&["order", "show", "AI冒烟"]);
+    let view = judged_out.run_ledger(&["order", "get", "AI冒烟"]);
     assert!(
         view.crop().contains("下一步：问候"),
         "这一步没过，下一步还是它: {}",
@@ -63,7 +63,7 @@ fn take_one_agent_step_through_pi() {
     judged_out.pi("printf '你好\\n' > 问候.md\necho 通过");
     let again = judged_out.run_ledger(&["order", "next", "AI冒烟"]);
     assert!(again.ok(), "重走一次该过: {}", again.crop());
-    let after = judged_out.run_ledger(&["order", "show", "AI冒烟"]);
+    let after = judged_out.run_ledger(&["order", "get", "AI冒烟"]);
     assert!(
         !after.crop().contains("下一步：问候"),
         "重走一次都 ok 就该算走过: {}",

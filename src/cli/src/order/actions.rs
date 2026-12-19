@@ -39,7 +39,7 @@ pub fn order_done(locate: &LocalWorkspace, name: &str, step: &str, note: &str) -
         return Outcome::lines(
             false,
             vec![format!(
-                "请给步骤名（qtcloud-work order show {name} 看有哪些）"
+                "请给步骤名（qtcloud-work order get {name} 看有哪些）"
             )],
         );
     }

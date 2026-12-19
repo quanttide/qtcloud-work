@@ -1,6 +1,6 @@
 //! 工作流与工单那一组的子命令分派。
 
-use super::super::{Cli, OrderCommand, WorkflowCommand, emit};
+use super::super::{Cli, OrderCommand, RecordCommand, WorkflowCommand, emit, emit_export};
 use crate::outcome::Outcome;
 use crate::workspace::{LocalWorkspace, short};
 
@@ -40,58 +40,91 @@ fn order_next(locate: &LocalWorkspace, name: &str, note: &str) -> Outcome {
 pub(crate) fn workflow(args: &WorkflowCommand, cli: &Cli) -> i32 {
     let locate = locate(cli);
     match args {
-        WorkflowCommand::Create { name, steps, note } => {
-            let split: Vec<String> = steps
-                .split(',')
-                .map(|item| item.trim().to_string())
-                .filter(|item| !item.is_empty())
-                .collect();
-            if cli.dry_run {
-                return emit(
-                    Outcome::lines(
-                        true,
-                        vec![format!(
-                            "预演：会写 {}（步骤 {}）",
-                            locate
-                                .workflows_dir()
-                                .join(format!("{name}.yaml"))
-                                .display(),
-                            split.join("、")
-                        )],
-                    ),
+        WorkflowCommand::Create {
+            name,
+            steps,
+            note,
+            from,
+            as_name,
+        } => match (name, from) {
+            (Some(name), None) => {
+                if !as_name.is_empty() {
+                    return emit(
+                        Outcome::lines(false, vec!["--as 只跟 --from 一起用".to_string()]),
+                        cli,
+                    );
+                }
+                let split: Vec<String> = steps
+                    .split(',')
+                    .map(|item| item.trim().to_string())
+                    .filter(|item| !item.is_empty())
+                    .collect();
+                if cli.dry_run {
+                    return emit(
+                        Outcome::lines(
+                            true,
+                            vec![format!(
+                                "预演：会写 {}（步骤 {}）",
+                                locate
+                                    .workflows_dir()
+                                    .join(format!("{name}.yaml"))
+                                    .display(),
+                                split.join("、")
+                            )],
+                        ),
+                        cli,
+                    );
+                }
+                emit(
+                    crate::workflow::workflow_create(&locate, name, &split, note),
                     cli,
-                );
+                )
             }
-            emit(
-                crate::workflow::workflow_create(&locate, name, &split, note),
+            (None, Some(file)) => {
+                if cli.dry_run {
+                    return emit(
+                        Outcome::lines(true, vec![format!("预演：会导入 {}", file.display())]),
+                        cli,
+                    );
+                }
+                emit(
+                    crate::workflow::workflow_import(&locate, file, as_name),
+                    cli,
+                )
+            }
+            (Some(_), Some(_)) => emit(
+                Outcome::lines(
+                    false,
+                    vec![
+                        "工作流名与 --from 二者取一：给名字造步骤骨架，给 --from 从文件导入"
+                            .to_string(),
+                    ],
+                ),
                 cli,
-            )
-        }
-        WorkflowCommand::Show { name } => emit(crate::workflow::workflow_show(&locate, name), cli),
+            ),
+            (None, None) => emit(
+                Outcome::lines(
+                    false,
+                    vec!["要给工作流起个名字，或用 --from <文件> 导进来".to_string()],
+                ),
+                cli,
+            ),
+        },
+        WorkflowCommand::Get { name, out } => match out {
+            Some(target) => {
+                if cli.dry_run {
+                    return emit_export(
+                        Outcome::lines(true, vec![format!("预演：会导出到 {}", target.display())]),
+                        cli,
+                    );
+                }
+                emit_export(crate::workflow::workflow_export(&locate, name, target), cli)
+            }
+            None => emit(crate::workflow::workflow_show(&locate, name), cli),
+        },
         WorkflowCommand::List => emit(crate::workflow::workflow_list(&locate), cli),
         WorkflowCommand::Check { name } => {
             emit(crate::workflow::workflow_check(&locate, name), cli)
-        }
-        WorkflowCommand::Export { name, target } => {
-            if cli.dry_run {
-                return emit(
-                    Outcome::lines(true, vec![format!("预演：会导出到 {}", target.display())]),
-                    cli,
-                );
-            }
-            emit(crate::workflow::workflow_export(&locate, name, target), cli)
-        }
-        WorkflowCommand::Import { file, as_name } => {
-            if cli.dry_run {
-                return emit(
-                    Outcome::lines(true, vec![format!("预演：会导入 {}", file.display())]),
-                    cli,
-                );
-            }
-            emit(
-                crate::workflow::workflow_import(&locate, file, as_name),
-                cli,
-            )
         }
     }
 }
@@ -134,7 +167,7 @@ pub(crate) fn order(args: &OrderCommand, cli: &Cli) -> i32 {
                 cli,
             )
         }
-        OrderCommand::Show { name } => emit(crate::order::order_show(&locate, name), cli),
+        OrderCommand::Get { name } => emit(crate::order::order_show(&locate, name), cli),
         OrderCommand::List { workflow } => emit(crate::order::order_list(&locate, workflow), cli),
         OrderCommand::Next { name, note } => {
             if cli.dry_run {
@@ -154,7 +187,7 @@ pub(crate) fn order(args: &OrderCommand, cli: &Cli) -> i32 {
             }
             emit(crate::order::order_done(&locate, name, step, note), cli)
         }
-        OrderCommand::Journal { name, words } => {
+        OrderCommand::Record(RecordCommand::Create { name, words }) => {
             if cli.dry_run {
                 return emit(
                     Outcome::lines(true, vec![format!("预演：会给 {name} 记日志")]),

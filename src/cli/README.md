@@ -2,7 +2,9 @@
 
 量潮工作云命令行 —— 把知识工作做成可执行的编排：**工作流**定义干什么、**工单**记这一趟怎么走、**判据**判算不算完。
 
-本地文件驱动：读 YAML 与 Markdown、写记录、跑判据，不启服务、不连数据库。provider 探活（`health`）、对话（`chat`）与产物读写（`artifact`）走远端；其余本地动作不依赖服务。
+本地文件驱动：读 YAML 与 Markdown、写记录、跑判据，不启服务、不连数据库。provider 探活（`health`）、对话（`chat`）、消息（`message`）、变更（`change`）与产物读写（`artifact`）走远端；其余本地动作不依赖服务。
+
+命令面是**资源 + 动作**：一律 `<资源> <动作> [定位]`，动作只用五个词 `list` / `get` / `create` / `update` / `delete`；非 CRUD 的动作（`workspace audit`、`workflow check`、`order next` / `done`、`change apply`）保留原动词，归到所属资源下。
 
 ## 装与跑
 
@@ -16,15 +18,18 @@ qtcloud-work --help
 
 | 组 | 命令 | 说明 |
 | :-- | :-- | :-- |
-| 工作区 | `search` `catalog` `audit` `material` | 按名找文档、列目录、审计资产、看材料四字段 |
-| 工作流 | `workflow create / show / list / check / export / import` | 定义是 YAML；`check` 核对判据里的路径与描述提到的小节 |
-| 工单 | `order create / show / list / next / done / journal / delete` | 开单、走一步、闸门放行、写日志、销白纸 |
-| 对话 | `chat create / list / show / delete / messages / send / changes / apply` | provider 的 `/chat*` 接口；需设环境变量 `QTCLOUD_WORK_TOKEN`，`--server` 另指基地址 |
-| 产物 | `artifact get / put` | provider 的工作区产物接口：读正文与整份上传；需设环境变量 `QTCLOUD_WORK_TOKEN`，`--server` 另指基地址 |
+| 文档 | `document list [<名字>] [--show]` | 不给名字按资产类别列全部条目；给名字按名找文档（`--show` 连正文） |
+| 工作区 | `workspace audit [--make]`、`material list [<路径>…]` | 审计资产表与工作区；列材料的四字段与阶段 |
+| 工作流 | `workflow create / list / get / check` | 定义是 YAML；`create --from` 导入、`get --out` 导出；`check` 核对判据里的路径与描述提到的小节 |
+| 工单 | `order create / get / list / next / done / delete`、`order record create` | 开单、看全貌、走一步、闸门放行、日志收叙事、销白纸 |
+| 对话 | `chat create / list / get / delete` | provider 的 `/chat*` 接口；需设环境变量 `QTCLOUD_WORK_TOKEN`，`--server` 另指基地址 |
+| 消息 | `message list / create` | 消息历史与流式发言；需设环境变量 `QTCLOUD_WORK_TOKEN` |
+| 变更 | `change list / apply` | 对话写下的工作区变更：列与写回（`--dry-run` 只列不写）；需设环境变量 `QTCLOUD_WORK_TOKEN` |
+| 产物 | `artifact list / get / create / update / delete` | provider 的工作区产物接口：列元信息、读正文、新建、整份替换（`--if-match`）、删除；需设环境变量 `QTCLOUD_WORK_TOKEN` |
 | 导览 | `help [<话题>]` | 按用途列出命令；给了话题说那一条要点 |
 | 探活 | `health` | `GET /health`，`--json` 透传服务端响应 |
 
-全局四处位置，装载顺序 命令行 > 环境变量 `QTCLOUD_WORK_ROOT`（根）> 缺省：`--root` 工作区根（缺省往上找第二大脑）、`--data` 账本（缺省 `$XDG_DATA_HOME/qtcloud-work/workspaces/<工作区键>/`）、`--workflows` 工作流目录（缺省跟在账本里）、`--artifacts` 产物落点（缺省 `<工作区根>/artifacts/`）。写动作支持 `--dry-run`；每个动作支持 `--json` 与 `--out <文件>`。
+全局四处位置，装载顺序 命令行 > 环境变量 `QTCLOUD_WORK_ROOT`（根）> 缺省：`--root` 工作区根（缺省往上找第二大脑）、`--data` 账本（缺省 `$XDG_DATA_HOME/qtcloud-work/workspaces/<工作区键>/`）、`--workflows` 工作流目录（缺省跟在账本里）、`--artifacts` 产物落点（缺省 `<工作区根>/artifacts/`）。写动作支持 `--dry-run`；每个动作支持 `--json` 与 `--out <文件>`（`workflow get --out` 例外：那里的 `--out` 是导出落点本身）。
 
 ## 数据怎么放
 
@@ -73,7 +78,7 @@ sh scripts/validate-line-count.sh    # src/ 下单文件超 250 行即红
 | `serde` | 1 | MIT OR Apache-2.0 | 序列化派生，供 `serde_json` / `serde_yaml` 用 |
 | `serde_json` | 1 | MIT OR Apache-2.0 | `--json` 输出与窗口那一栏的结构化数据 |
 | `serde_yaml` | 0.9 | MIT OR Apache-2.0 | 工作流与工单文件的 YAML 读写 |
-| `ureq` | 2 | MIT OR Apache-2.0 | provider 探活（`health`）、对话（`chat`）与产物（`artifact`）的同步 HTTP 客户端 |
+| `ureq` | 2 | MIT OR Apache-2.0 | provider 探活（`health`）、对话（`chat`）、消息（`message`）、变更（`change`）与产物（`artifact`）的同步 HTTP 客户端 |
 
 领域模型（`outcome` / `criterion` / `workflow` / `order` / `workspace` / `artifact`）随本仓源码一并维护，不再引外部包。传递依赖（`Cargo.lock` 那一层）不列，需要审计时用 `cargo deny` 或 `cargo license` 现场生成。
 

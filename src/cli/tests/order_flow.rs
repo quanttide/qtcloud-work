@@ -36,7 +36,7 @@ fn 三步依次走完() {
             "{step} 该记了一笔:\n{order}"
         );
     }
-    let after = fix.run_ledger(&["order", "show", "compare-course-profile"]);
+    let after = fix.run_ledger(&["order", "get", "compare-course-profile"]);
     assert!(
         after.crop().contains("走完了"),
         "三步都过该走完: {}",

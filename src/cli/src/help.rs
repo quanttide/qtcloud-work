@@ -2,32 +2,47 @@
 //!
 //! 与 `--help` 的分工：`--help` 是某个命令的选项全集（机器生成的用法），
 //! `help` 是这份导览——先告诉你有哪些命令、各属于哪一组，再看细节。
+//! 命令面是「资源 + 动作」：按资源分组，动作只用 list / get / create / update / delete
+//! 五个词，非 CRUD 的动作（核对、流转）保留原动词归在所属资源下。
 
 use crate::outcome::Outcome;
 
 /// 一组命令：分组名 + 组里每条的「名字、一句话」。
 const GROUPS: &[(&str, &[(&str, &str)])] = &[
     (
+        "文档（工作区）",
+        &[
+            ("document list", "按资产类别列工作区里的全部条目"),
+            (
+                "document list <名字> [--show]",
+                "按名找文档（--show 连正文一起看）",
+            ),
+        ],
+    ),
+    (
         "工作区",
         &[
-            ("search <名字> [--show]", "按名找文档"),
-            ("catalog", "按资产类别列条目"),
-            ("audit [--make]", "审计资产表与工作区"),
-            ("material [<路径>…]", "材料的四字段与阶段"),
+            ("workspace audit [--make]", "审计资产表与工作区"),
+            ("material list [<路径>…]", "材料的四字段与阶段"),
         ],
     ),
     (
         "工作流（定义侧）",
         &[
             ("workflow create <名字> --steps 甲,乙", "写一条工作流"),
+            (
+                "workflow create --from <文件> [--as 名字]",
+                "导进来一条工作流文件",
+            ),
             ("workflow list", "有哪些工作流"),
-            ("workflow show <名字>", "看步骤、谁执行、几条判据"),
+            (
+                "workflow get <名字> [--out <文件>]",
+                "看步骤、谁执行、几条判据；给 --out 存成文件带走",
+            ),
             (
                 "workflow check <名字>",
                 "定义核对：路径在区内、小节有判据覆盖",
             ),
-            ("workflow export <名字> <文件>", "原样带走一份"),
-            ("workflow import <文件> [--as 名字]", "导进来一份"),
         ],
     ),
     (
@@ -35,10 +50,10 @@ const GROUPS: &[(&str, &[(&str, &str)])] = &[
         &[
             ("order list", "有哪些工单、进度、下一步"),
             ("order create <名字> --workflow <工作流>", "开工单"),
-            ("order show <名字>", "封面加全量流水"),
+            ("order get <名字>", "封面加全量流水"),
             ("order next <名字>", "走下一步"),
             ("order done <名字> <步骤>", "人记一笔（闸门放行走这里）"),
-            ("order journal <名字> <一段话>", "日志收叙事"),
+            ("order record create <名字> <一段话>", "日志收叙事"),
             ("order delete <名字>", "删一张白纸（有账不销）"),
         ],
     ),
@@ -47,16 +62,29 @@ const GROUPS: &[(&str, &[(&str, &str)])] = &[
         &[
             ("chat create --title <标题>", "新建对话"),
             ("chat list", "列出对话"),
-            ("chat show <对话>", "看对话信息"),
+            ("chat get <对话>", "看对话信息"),
             ("chat delete <对话>", "删除对话"),
-            ("chat messages <对话>", "看消息历史"),
+        ],
+    ),
+    (
+        "消息（provider）",
+        &[
+            ("message list <对话>", "看消息历史"),
             (
-                "chat send <对话> <消息> [--workspace 工作区]",
+                "message create <对话> <消息> [--workspace 工作区]",
                 "发消息（SSE 流式）",
             ),
-            ("chat changes <对话> [--workspace 工作区]", "列工作区变更"),
+        ],
+    ),
+    (
+        "变更（provider）",
+        &[
             (
-                "chat apply <对话> [--workspace 工作区]",
+                "change list <对话> [--workspace 工作区]",
+                "列工作区待写回的变更",
+            ),
+            (
+                "change apply <对话> [--workspace 工作区]",
                 "写回产物（--dry-run 只列不写）",
             ),
         ],
@@ -65,12 +93,24 @@ const GROUPS: &[(&str, &[(&str, &str)])] = &[
         "产物（provider）",
         &[
             (
+                "artifact list <类别> [--workspace 工作区]",
+                "列类别下的产物元信息",
+            ),
+            (
                 "artifact get <类别>/<产物> [--workspace 工作区]",
                 "读产物正文到标准输出（--json 走信封）",
             ),
             (
-                "artifact put <类别>/<产物> <文件> [--workspace 工作区] [--if-match ETag]",
-                "整份上传产物（--dry-run 只说不传）",
+                "artifact create <类别>/<产物> <文件> [--workspace 工作区]",
+                "新建产物（已存在即冲突，改用 update）",
+            ),
+            (
+                "artifact update <类别>/<产物> <文件> [--workspace 工作区] [--if-match ETag]",
+                "整份替换产物（--dry-run 只说不传）",
+            ),
+            (
+                "artifact delete <类别>/<产物> [--workspace 工作区]",
+                "删除产物（幂等，回 204）",
             ),
         ],
     ),
@@ -98,18 +138,20 @@ pub fn topic(name: &str) -> Option<Vec<String>> {
     None
 }
 
-/// 导览：三处位置、分组命令、下一步。
+/// 导览：四处位置、按资源分组的命令、下一步。
 pub fn guide() -> Outcome {
     let mut result = Outcome::new(true);
     result.lines = vec![
         "量潮工作云命令行——把知识工作做成可执行的编排。".to_string(),
+        "命令面：资源 + 动作（list / get / create / update / delete；核对、流转保留原动词）。"
+            .to_string(),
         String::new(),
     ];
     result.columns = vec!["组".to_string(), "命令".to_string(), "做什么".to_string()];
     for (group, items) in GROUPS {
         result.lines.push((*group).to_string());
         for (usage, what) in *items {
-            result.lines.push(format!("  {usage:44} {what}"));
+            result.lines.push(format!("  {usage:56} {what}"));
             result
                 .rows
                 .push(vec![group.to_string(), usage.to_string(), what.to_string()]);
@@ -120,6 +162,6 @@ pub fn guide() -> Outcome {
         "四处位置：--root 工作区 / --data 账本 / --workflows 工作流目录 / --artifacts 产物落点（缺省见 `--help`）。"
             .to_string(),
     );
-    result.lines.push("话题：`qtcloud-work help <命令>` 看它一句话要点；`qtcloud-work <命令> --help` 看全部选项。".to_string());
+    result.lines.push("话题：`qtcloud-work help <资源>` 看它一句话要点；`qtcloud-work <命令> --help` 看全部选项。".to_string());
     result
 }

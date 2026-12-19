@@ -37,8 +37,17 @@ fn 子命令清单是契约() {
         }
     }
     let want = [
-        "search", "catalog", "audit", "material", "workflow", "order", "chat", "artifact",
-        "health", "help",
+        "document",
+        "workspace",
+        "material",
+        "workflow",
+        "order",
+        "chat",
+        "message",
+        "change",
+        "artifact",
+        "health",
+        "help",
     ];
     for name in want {
         assert!(
@@ -53,6 +62,58 @@ fn 子命令清单是契约() {
     );
 }
 
+/// 命令面是「资源 + 动作」：导览里每条命令都写成 `<资源> <动作> [定位]`，动作只用五个词
+/// 加保留的动词（audit / check / next / done / apply / record）。
+#[test]
+fn 导览按资源到动作的写法() {
+    let fix = Fixture::new("help-shape");
+    let out = fix.run(false, &["help"]);
+    assert!(out.ok(), "{}", out.crop());
+    let resources = [
+        "document",
+        "workspace",
+        "material",
+        "workflow",
+        "order",
+        "chat",
+        "message",
+        "change",
+        "artifact",
+        "health",
+        "help",
+    ];
+    let actions = [
+        "list", "get", "create", "update", "delete", "audit", "check", "next", "done", "apply",
+        "record",
+    ];
+    let mut rows = 0;
+    for line in out.stdout().lines() {
+        if !line.starts_with("  ") {
+            continue;
+        }
+        let mut words = line.split_whitespace();
+        let Some(resource) = words.next() else {
+            continue;
+        };
+        assert!(
+            resources.contains(&resource),
+            "导览里的资源名认不得：{line}"
+        );
+        // health / help 是单条命令，没有动作词。
+        if resource != "health" && resource != "help" {
+            let Some(action) = words.next() else {
+                continue;
+            };
+            assert!(
+                actions.contains(&action),
+                "导览里的动作不是约定的那几个：{line}"
+            );
+        }
+        rows += 1;
+    }
+    assert!(rows >= 30, "导览该列出全部命令，现有 {rows} 行");
+}
+
 /// 导览（`help`）列出全部命令：加命令忘了写进导览，这条会红。
 #[test]
 fn 导览列出全部命令() {
@@ -60,8 +121,17 @@ fn 导览列出全部命令() {
     let out = fix.run(false, &["help"]);
     assert!(out.ok(), "help 没跑通: {}", out.crop());
     for name in [
-        "search", "catalog", "audit", "material", "workflow", "order", "chat", "artifact",
-        "health", "help",
+        "document",
+        "workspace",
+        "material",
+        "workflow",
+        "order",
+        "chat",
+        "message",
+        "change",
+        "artifact",
+        "health",
+        "help",
     ] {
         assert!(out.crop().contains(name), "导览少了 {name}: {}", out.crop());
     }
@@ -74,7 +144,16 @@ fn 导览列出全部命令() {
 fn 每条命令的帮助都有例子() {
     let fix = Fixture::new("help-examples");
     for name in [
-        "search", "catalog", "audit", "material", "workflow", "order", "chat", "artifact", "help",
+        "document",
+        "workspace",
+        "material",
+        "workflow",
+        "order",
+        "chat",
+        "message",
+        "change",
+        "artifact",
+        "help",
         "health",
     ] {
         let out = fix.run(false, &[name, "--help"]);
@@ -94,31 +173,31 @@ fn json字段是契约() {
     let fix = Fixture::new("contract");
     fix.file("data/journal/README.md", "# 日志\n");
 
-    let catalog = fix.run(false, &["catalog", "--json"]);
+    let catalog = fix.run(false, &["document", "list", "--json"]);
     assert!(catalog.ok(), "{}", catalog.crop());
     for key in ["\"root\"", "\"count\"", "\"entries\""] {
         assert!(
             catalog.crop().contains(key),
-            "catalog --json 少了 {key}: {}",
+            "document list --json 少了 {key}: {}",
             catalog.crop()
         );
     }
 
     // 缺资产时 audit 的退出码是 1，JSON 照样是契约
-    let audit = fix.run(false, &["audit", "--json"]);
+    let audit = fix.run(false, &["workspace", "audit", "--json"]);
     for key in ["\"root\"", "\"result\""] {
         assert!(
             audit.crop().contains(key),
-            "audit --json 少了 {key}: {}",
+            "workspace audit --json 少了 {key}: {}",
             audit.crop()
         );
     }
 
-    let material = fix.run(false, &["material", "--json"]);
+    let material = fix.run(false, &["material", "list", "--json"]);
     for key in ["\"count\"", "\"materials\""] {
         assert!(
             material.crop().contains(key),
-            "material --json 少了 {key}: {}",
+            "material list --json 少了 {key}: {}",
             material.crop()
         );
     }
@@ -128,7 +207,7 @@ fn json字段是契约() {
     assert!(made.ok(), "{}", made.crop());
     let made = fix.run_ledger(&["order", "create", "试一条", "--workflow", "试一条"]);
     assert!(made.ok(), "{}", made.crop());
-    let shown = fix.run_ledger(&["order", "show", "试一条", "--json"]);
+    let shown = fix.run_ledger(&["order", "get", "试一条", "--json"]);
     assert!(shown.ok(), "{}", shown.crop());
     for key in ["\"id\"", "\"workflow_id\"", "\"records\""] {
         assert!(

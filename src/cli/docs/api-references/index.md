@@ -6,14 +6,15 @@
 
 | API | 做什么 |
 | :-- | :-- |
-| [search](search.md) | 按名找文档 |
-| [catalog](catalog.md) | 按资产类别列条目 |
-| [audit](audit.md) | 审计资产表与工作区 |
-| [material](material.md) | 材料的四字段与阶段 |
-| [workflow](workflow.md) | 工作流的定义与六个动作 |
-| [order](order.md) | 工单的一次行程与七个动作 |
-| [chat](chat.md) | provider 的对话：八个动作 |
-| [artifact](artifact.md) | provider 的工作区产物：读与写 |
+| [document](document.md) | 按资产类别列条目，或按名找文档（`document list`） |
+| [workspace](workspace.md) | 核对动作：审计资产表与工作区（`workspace audit`） |
+| [material](material.md) | 材料的四字段与阶段（`material list`） |
+| [workflow](workflow.md) | 工作流的定义与四个动作（create / list / get / check） |
+| [order](order.md) | 工单的一次行程与六个动作，加 `order record create` |
+| [chat](chat.md) | provider 的对话：四个动作（create / list / get / delete） |
+| [message](message.md) | provider 的消息：list / create |
+| [change](change.md) | provider 的工作区变更：list / apply |
+| [artifact](artifact.md) | provider 的工作区产物：list / get / create / update / delete |
 | [help](help.md) | 导览：按用途列出命令 |
 | [health](health.md) | provider 探活 |
 
@@ -34,7 +35,7 @@
 
 成功退出码 0，失败非 0（`ok=False` 为 1）；失败时标准错误的最后一行给一句「下一步敲什么」。结果为 `ok=False`，`lines` 照常打印。
 
-写入型动作（`workflow create` / `import`、`order create` / `next` / `done` / `journal` / `delete`、`audit --make`）都支持 `--dry-run`：把要写什么、写去哪打印出来，不落盘。`order next` 走一步时先打印一句「这一步交给谁」，交给 AI 的超时 900 秒。
+写入型动作（`workflow create` / `workflow get --out`、`order create` / `next` / `done` / `record create` / `delete`、`workspace audit --make`、`artifact create` / `update` / `delete`）都支持 `--dry-run`：把要写什么、写去哪打印出来，不落盘。`order next` 走一步时先打印一句「这一步交给谁」，交给 AI 的超时 900 秒。
 
 ## 契约与版本
 

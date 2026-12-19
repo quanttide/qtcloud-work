@@ -1,42 +1,18 @@
-//! 对话那一组的子命令分派：令牌装载与工作区名解析在入口层，八个动作落 `src/chat`。
+//! 对话那一组的子命令分派：令牌装载与工作区名解析在入口层，四个动作为建、列、看、删。
 
 use super::super::{ChatCommand, Cli, emit};
-use super::remote::with_workspace;
+use super::remote::connect;
 use crate::chat;
-use crate::remote::Client;
 
 pub(crate) fn chat(args: &ChatCommand, cli: &Cli) -> i32 {
-    let client = match Client::from_env(&cli.server) {
+    let client = match connect(cli) {
         Ok(client) => client,
-        Err(error) => {
-            eprintln!("错误：{error}");
-            return 1;
-        }
+        Err(code) => return code,
     };
     match args {
         ChatCommand::Create { title } => emit(chat::create(&client, title.as_deref()), cli),
         ChatCommand::List => emit(chat::list(&client), cli),
-        ChatCommand::Show { conversation } => emit(chat::show(&client, conversation), cli),
+        ChatCommand::Get { conversation } => emit(chat::show(&client, conversation), cli),
         ChatCommand::Delete { conversation } => emit(chat::delete(&client, conversation), cli),
-        ChatCommand::Messages { conversation } => emit(chat::messages(&client, conversation), cli),
-        ChatCommand::Send {
-            conversation,
-            message,
-            workspace,
-        } => with_workspace(cli, workspace, |name| {
-            chat::send(&client, conversation, message, name, !cli.json)
-        }),
-        ChatCommand::Changes {
-            conversation,
-            workspace,
-        } => with_workspace(cli, workspace, |name| {
-            chat::changes(&client, conversation, name)
-        }),
-        ChatCommand::Apply {
-            conversation,
-            workspace,
-        } => with_workspace(cli, workspace, |name| {
-            chat::apply(&client, conversation, name, cli.dry_run)
-        }),
     }
 }
