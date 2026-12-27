@@ -1,0 +1,14 @@
+[project]
+name = "qtcloud-work-e2e"
+version = "0.1.0"
+description = "qtcloud-work 端到端测试"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-ra"
