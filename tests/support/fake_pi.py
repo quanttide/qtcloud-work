@@ -20,9 +20,11 @@ def reply_text(message: str) -> str:
     if WORKSPACE_CONTEXT not in message:
         return "没有提供工作区上下文，无法确定文档数。"
 
-    count = sum(1 for line in message.splitlines() if line.startswith(LISTING_PREFIX))
+    context, _separator, _user = message.partition("[用户消息]")
+    lines = context.splitlines()
+    count = sum(1 for line in lines if line.startswith(LISTING_PREFIX))
     title = ""
-    for line in message.splitlines():
+    for line in lines:
         if line.startswith("工作区："):
             title = line.split("：", 1)[1].split("（", 1)[0]
             break
