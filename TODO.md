@@ -6,11 +6,11 @@
 
 | 端 | 当前版本与最近 tag | 已有技术能力 |
 | :-- | :-- | :-- |
-| provider | `CHANGELOG.md` 与 tag 为 `provider/v0.1.2-alpha.5`（正式最新 `provider/v0.1.0`；`v0.1.1` 仅历史 alpha、未发正式版，正式序列由 `v0.1.2` 接续） | 工作区与产物接口、file/oss 双存储驱动、assistant 会话、`/chat*` 与 SSE、服务 JWT 鉴权（scope `work:provider`） |
+| provider | `CHANGELOG.md` 与 tag 为 `provider/v0.1.2-alpha.6`（正式最新 `provider/v0.1.0`；`v0.1.1` 仅历史 alpha、未发正式版，正式序列由 `v0.1.2` 接续） | 工作区与产物接口、file/oss 双存储驱动、assistant 会话、`/chat*` 与 SSE、服务 JWT 鉴权（scope `work:provider`）；表单定义管理接口 `/forms*` |
 | cli | `Cargo.toml` = `0.1.1-beta.2`；tag `cli/v0.1.1-beta.2`（正式最新 `cli/v0.1.0`） | 本地 YAML/Markdown 工作流与工单；远端 health/auth/workspace/category/chat/message/change/artifact；资源 + 动作命令面 |
 | lite | `package.json` = `0.1.0-alpha.2`；tag `lite/v0.1.0-alpha.2`（无正式 tag） | 助理、空间、我的三个一级；对话与 SSE、工作区上下文、成果写回、空间浏览与阅读、服务连接设置 |
 | studio | `pubspec.yaml` = `0.1.0`；无 tag；`CHANGELOG.md` 为 Unreleased | Flutter Web 工作台；任务、流程、设置三屏；与 CLI 对表的本地实现；`doc/` 原型文档 |
-| 根 | 无正式 tag | 表单与表格产品与接口文档（规格，代码未实现）；`tests/e2e` 现有对话工作区计数用例 |
+| 根 | 无正式 tag | 表单与表格产品与接口文档；`provider/v0.1.2-alpha.6` 已发布表单定义管理接口，表格与公开填写尚未实现；`tests/e2e` 现有对话工作区计数用例 |
 
 产品与接口规格：表单与表格文档见 [表单介绍](docs/intro/form.md)、[表格介绍](docs/intro/table.md)、[form 开发指南](docs/dev-guide/form.md)、[table 开发指南](docs/dev-guide/table.md)、[provider 接口参考](docs/api-references/provider.md)。
 

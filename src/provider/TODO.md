@@ -5,21 +5,21 @@
 ## 当前基线
 
 - 正式最新：`provider/v0.1.0`。
-- 预发布最新：`provider/v0.1.2-alpha.5`（`assistant`、`/chat*`、服务 JWT 鉴权）；代码与 [CHANGELOG.md](CHANGELOG.md) 一致。
-- 下一预发布号：`provider/v0.1.2-alpha.6`（现有接口收口与表单字段）→ `provider/v0.1.2-alpha.7`（表格、记录、附件与导出）→ `provider/v0.1.2-beta.1`（公开填写、集成与契约冻结）→ 正式 `provider/v0.1.2`（待用户发令）。`provider/v0.1.2` 正式版尚未切出，新能力续 `v0.1.2` 的 alpha 序列，不另起 `v0.1.3`；`provider/v0.1.1` 仅历史 alpha，未切正式版，不补发。
-- 存储：file/oss 双驱动；`workspaces/`、`workspaces/<工作区>/categories/<类别>/artifacts/`、`chat/`、`assistant/sessions/`。
+- 预发布最新：`provider/v0.1.2-alpha.6`（表单定义管理接口）；tag `provider/v0.1.2-alpha.6`，代码与 [CHANGELOG.md](CHANGELOG.md) 一致。
+- 下一预发布号：`provider/v0.1.2-alpha.7`（表格、记录、附件与导出）→ `provider/v0.1.2-beta.1`（公开填写、集成与契约冻结）→ 正式 `provider/v0.1.2`（待用户发令）。`provider/v0.1.2` 正式版尚未切出，新能力续 `v0.1.2` 的 alpha 序列，不另起 `v0.1.3`；`provider/v0.1.1` 仅历史 alpha，未切正式版，不补发。
+- 存储：file/oss 双驱动；`forms/`、`workspaces/`、`workspaces/<工作区>/categories/<类别>/artifacts/`、`chat/`、`assistant/sessions/`。
 - 验收闸门见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-## provider/v0.1.2-alpha.6（现有接口收口与表单字段）
+## provider/v0.1.2-alpha.6（现有接口收口与表单字段，已发布）
 
-- [ ] 核对并同步 `README.md` 与 `provider/v0.1.2-alpha.5` 实际实现：`/workspaces*`、`/assistant/sessions/*`、`/chat*` 接口表、数据布局、服务 JWT 鉴权与过渡期令牌（`X-Qtcloud-Work-Token`）说明；补错误码与开关行为。
-- [ ] 核对 `CHANGELOG.md` 最新节、tag `provider/v0.1.2-alpha.5`、`go.mod`/`go.sum` 与实际依赖一致；历史 `provider/v0.1.1-alpha.*` 与当前实现不混写。
-- [ ] 跑齐现有测试：`internal/workspace`、`internal/assistant`、`internal/auth`、`internal/workcontext`、`internal/store`、`internal/pi`；确认鉴权 401/403、SSE 透传、写回幂等与 Agent 过期重建测试全绿。
-- [ ] 新增表单领域与校验（建议 `internal/form/`）：Form（标题、说明、字段、状态、填写链接令牌、时间戳）、Field（id 规则、名称、类型、必填、选项），字段类型覆盖 `text/textarea/number/select/multiselect/date/file`；校验标题、说明、字段数量、选项与必填。
-- [ ] 表单存储（沿用 file/oss 驱动）：`forms/<表单ID>.json`；字段修改完整替换 `fields` 时保持历史记录语义；表单列表按 `updatedAt` 倒序；首次发布生成不可猜测的填写令牌。
-- [ ] 管理端点：`GET /forms`、`POST /forms`、`GET /forms/{formId}`、`PATCH /forms/{formId}`、`POST /forms/{formId}/publish`、`POST /forms/{formId}/close`；实现草稿/已发布/已关闭状态流与幂等规则，错误体保持 `{"error":{"code","message"}}`。
-- [ ] 管理接口挂现有服务 JWT 中间件（scope `work:provider`）；补 401/403 回归；状态冲突回 `409 conflict`，发布无字段回 `400 invalid_request`。
-- [ ] 单元测试覆盖表单字段校验、状态转换、字段全量替换与历史记录语义；`gofmt`、`go vet`、`go test` 通过。
+- [x] 核对并同步 `README.md` 与 `provider/v0.1.2-alpha.5` 实际实现：`/workspaces*`、`/assistant/sessions/*`、`/chat*` 接口表、数据布局、服务 JWT 鉴权与过渡期令牌（`X-Qtcloud-Work-Token`）说明；补错误码与开关行为。
+- [x] 核对 `CHANGELOG.md` 最新节、tag `provider/v0.1.2-alpha.5`、`go.mod`/`go.sum` 与实际依赖一致；历史 `provider/v0.1.1-alpha.*` 与当前实现不混写。
+- [x] 跑齐现有测试：`internal/workspace`、`internal/assistant`、`internal/auth`、`internal/workcontext`、`internal/store`、`internal/pi`；确认鉴权 401/403、SSE 透传、写回幂等与 Agent 过期重建测试全绿。
+- [x] 新增表单领域与校验（建议 `internal/form/`）：Form（标题、说明、字段、状态、填写链接令牌、时间戳）、Field（id 规则、名称、类型、必填、选项），字段类型覆盖 `text/textarea/number/select/multiselect/date/file`；校验标题、说明、字段数量、选项与必填。
+- [x] 表单存储（沿用 file/oss 驱动）：`forms/<表单ID>.json`；字段修改完整替换 `fields` 时保持历史记录语义；表单列表按 `updatedAt` 倒序；首次发布生成不可猜测的填写令牌。
+- [x] 管理端点：`GET /forms`、`POST /forms`、`GET /forms/{formId}`、`PATCH /forms/{formId}`、`POST /forms/{formId}/publish`、`POST /forms/{formId}/close`；实现草稿/已发布/已关闭状态流与幂等规则，错误体保持 `{"error":{"code","message"}}`。
+- [x] 管理接口挂现有服务 JWT 中间件（scope `work:provider`）；补 401/403 回归；状态冲突回 `409 conflict`，发布无字段回 `400 invalid_request`。
+- [x] 单元测试覆盖表单字段校验、状态转换与字段全量替换（历史记录语义在 `alpha.7` 记录落库后覆盖）；`gofmt`、`go vet`、`go test` 通过。
 
 ## provider/v0.1.2-alpha.7（表格、记录、附件与导出）
 
@@ -41,6 +41,6 @@
 
 ## 预发布节奏
 
-- `provider/v0.1.2-alpha.6`：现有 alpha.5 接口与文档核对，加表单与字段领域、存储、管理端点。
+- `provider/v0.1.2-alpha.6`（已发布）：现有 alpha.5 接口与文档核对，加表单与字段领域、存储、管理端点。
 - `provider/v0.1.2-alpha.7`：表格、记录、附件与导出。
 - `provider/v0.1.2-beta.1`：公开填写接口、完整集成测试、文档与契约冻结，支撑正式 `v0.1.2`。

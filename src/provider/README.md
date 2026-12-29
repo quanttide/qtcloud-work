@@ -1,6 +1,6 @@
 # provider · 工作云服务端
 
-量潮办公云的服务端（Go），按《量潮知识工作规范》的领域模型提供工作区 API 与工作区对话能力。当前实现工作区与产物读写、面向 qtcloud-provider 的 assistant 会话接口，以及与 qtcloud-provider 同款的 `/chat*` 对话接口（本服务自存对话与消息历史）；工作区对话能力包括组装工作区上下文、同步产物到 Agent 沙箱、调用 qtcloud-pi 并透传 SSE、列出并写回产物变更。数据落本地文件或 OSS，只依赖标准库与阿里云 OSS SDK。
+量潮办公云的服务端（Go），按《量潮知识工作规范》的领域模型提供工作区、表单与对话 API。当前实现工作区与产物读写、表单定义管理（`/forms` 接口，表格与公开填写接口尚未实现）、面向 qtcloud-provider 的 assistant 会话接口，以及与 qtcloud-provider 同款的 `/chat*` 对话接口（本服务自存对话与消息历史）；工作区对话能力包括组装工作区上下文、同步产物到 Agent 沙箱、调用 qtcloud-pi 并透传 SSE、列出并写回产物变更。数据落本地文件或 OSS，只依赖标准库与阿里云 OSS SDK。
 
 ## 运行
 
@@ -34,8 +34,9 @@ go run ./cmd/server
 | `QTCLOUD_WORK_OSS_ACCESS_KEY_ID` / `_SECRET` | 无 | oss 驱动凭据 |
 | `QTCLOUD_WORK_AUTH_JWKS_URL` | 无 | 身份云 JWKS 地址，用于验服务 JWT；与 `QTCLOUD_WORK_AUTH_PUBLIC_KEY` / `QTCLOUD_WORK_AUTH_PUBLIC_KEY_FILE`（静态 PEM）三选一 |
 | `QTCLOUD_WORK_AUTH_ISSUER` / `QTCLOUD_WORK_AUTH_AUDIENCE` / `QTCLOUD_WORK_AUTH_SCOPE` | `https://api.quanttide.com/qtcloud-auth` / `qtcloud-work` / `work:provider` | 服务令牌的 `iss` / `aud` / 必含 scope |
-| `QTCLOUD_WORK_TOKEN` | 无 | **已弃用**。过渡期静态令牌，调用方放在 `X-Qtcloud-Work-Token` 头；未配任何凭据时不挂载工作区、assistant 与 chat 路由 |
-| `QTCLOUD_PI_BASE_URL` | 无 | qtcloud-pi 服务内网基址（FC 内网 HTTP 触发器）；为空时只挂载工作区接口，assistant 与 chat 接口不启用 |
+| `QTCLOUD_WORK_TOKEN` | 无 | **已弃用**。过渡期静态令牌，调用方放在 `X-Qtcloud-Work-Token` 头；未配任何凭据时不挂载工作区、表单、assistant 与 chat 路由 |
+| `QTCLOUD_WORK_PUBLIC_BASE_URL` | `https://lite.work.cloud.quanttide.com` | 公开填写链接的基址；表单 `link` = `<基址>/form/<填写令牌>` |
+| `QTCLOUD_PI_BASE_URL` | 无 | qtcloud-pi 服务内网基址（FC 内网 HTTP 触发器）；为空时只挂载工作区与表单接口，assistant 与 chat 接口不启用 |
 | `QTCLOUD_PI_CREATE_TIMEOUT_SECONDS` | `180` | 创建 Agent 超时（秒） |
 | `QTCLOUD_PI_REQUEST_TIMEOUT_SECONDS` | `30` | 普通 Pi 请求超时（秒），SSE 消息不受此限制 |
 
@@ -68,6 +69,14 @@ go run ./cmd/server
 | POST | `/chat/{conversationId}/messages` | 发送消息（SSE）：请求体 `{message, workspace?}`；复用 assistant 会话实现（同步产物到沙箱、注入资料清单、透传 SSE、Agent 过期重建并重试一次），用户消息与 `token` 事件文本写入消息历史并更新对话 `updatedAt` |
 | GET | `/chat/{conversationId}/workspace/changes?workspace={workspace}` | 列出工作区待确认变更 `{workspace, changes}`，`action` 取 `create` / `update` / `delete` |
 | POST | `/chat/{conversationId}/workspace/apply` | 请求体 `{"workspace":"…"}`，把沙箱变更写回工作区产物（单产物上限 16 MiB，超限回 `413 payload_too_large`），返回 `{workspace, applied, changes}` |
+| POST | `/forms` | 创建表单：请求体 `title`、`description`（可选）、`fields`（可选，默认空数组）；返回 `201` 表单对象，状态为 `draft`、`link` 为 `null` |
+| GET | `/forms` | 列出表单 `{forms:[…]}`，按 `updatedAt` 倒序 |
+| GET | `/forms/{formId}` | 读取表单；不存在回 `404 not_found` |
+| PATCH | `/forms/{formId}` | 修改 `title`、`description` 或完整替换 `fields`；不改状态与链接；无有效更新字段回 `400 invalid_request` |
+| POST | `/forms/{formId}/publish` | 草稿生成填写链接并变为 `published`，已发布幂等，已关闭沿用原链接恢复；无字段回 `400 invalid_request` |
+| POST | `/forms/{formId}/close` | 已发布变为 `closed` 并记录 `closedAt`，已关闭幂等；草稿回 `409 conflict` |
+
+表单字段、请求与响应细节见 [接口参考](../../docs/api-references/provider.md)。接口错误体统一为 `{"error":{"code":"…","message":"…"}}`：`400 invalid_request`、`401 unauthorized` / `token_expired`、`403 forbidden`、`404 not_found`、`409 conflict` / `etag_mismatch`、`413 payload_too_large`、`500 internal_error`（对话另有 `upstream_unavailable`）。
 
 工作区字段：`id`、`name`、`title`、`description`、`created_at`、`updated_at`；`name` 为 slug，须匹配 `^[a-z0-9][a-z0-9-]*$`。`/assistant/sessions/{sessionId}` 的 `sessionId` 由调用方生成（qtcloud provider 的对话标识），须匹配 `^[A-Za-z0-9][A-Za-z0-9_-]*$`，本服务不保存其对话消息历史，只保存 Agent 标识与工作区同步摘要；`/chat` 的 `conversationId` 由本服务生成（`cv-<unixnano>` 形式），同时就是 assistant 会话标识，对话记录与消息历史落 `chat/` 下。
 
@@ -76,6 +85,7 @@ go run ./cmd/server
 ```
 <数据根目录或桶>/
 ├── metadata.json                                                 只登记本 provider 的工作区
+├── forms/<表单ID>.json                                            表单定义：字段、状态、填写链接令牌与时间戳
 ├── workspaces/<工作区>.json                                       工作区
 │   └── workspaces/<工作区>/categories/<类别>/artifacts/<产物>       产物正文
 ├── chat/<对话>.json                                               对话对象
@@ -92,6 +102,7 @@ go run ./cmd/server
 ## 待补
 
 - 材料、工作流、工作任务等其余领域对象的端点尚未实现；
+- 表单表格相关：表格元信息、记录、附件与导出（`provider/v0.1.2-alpha.7`）与公开填写接口（`provider/v0.1.2-beta.1`）尚未实现；MVP 不提供删除表单；
 - `Idempotency-Key` 尚未实现；
 - 鉴权已接身份云服务 JWT（scope `work:provider`）；用户 JWT 与租户/角色仍未接，`/chat` 不按租户分目录；
 - `/chat` 写回产物暂不写 `artifact.put` / `artifact.delete` 审计（审计留 qtcloud provider）。

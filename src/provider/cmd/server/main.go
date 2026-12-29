@@ -7,9 +7,10 @@
 // 工作区对象键：workspaces/<工作区>.json 与
 // workspaces/<工作区>/categories/<类别>/artifacts/<产物>；
 // 对话对象键：chat/<对话>.json 与 chat/<对话>/messages/<消息>.json；
-// 对话会话状态键：assistant/sessions/<会话>.json。
+// 对话会话状态键：assistant/sessions/<会话>.json；
+// 表单定义键：forms/<表单ID>.json。
 //
-// 工作区、assistant 与 chat 接口须带 Authorization: Bearer <qtcloud-auth 服务 JWT>，
+// 工作区、表单、assistant 与 chat 接口须带 Authorization: Bearer <qtcloud-auth 服务 JWT>，
 // 校验配置见 internal/auth（QTCLOUD_WORK_AUTH_*）；QTCLOUD_WORK_TOKEN 是过渡期的静态令牌。
 // 两套凭据都未配置时不挂载这些路由（失败关闭）。assistant 与 chat 接口需要 QTCLOUD_PI_BASE_URL
 // 指向 qtcloud-pi，未配置时只挂载工作区接口。
@@ -25,6 +26,7 @@ import (
 
 	"github.com/quanttide/qtcloud-work-provider/internal/assistant"
 	"github.com/quanttide/qtcloud-work-provider/internal/auth"
+	"github.com/quanttide/qtcloud-work-provider/internal/form"
 	"github.com/quanttide/qtcloud-work-provider/internal/pi"
 	"github.com/quanttide/qtcloud-work-provider/internal/store"
 	"github.com/quanttide/qtcloud-work-provider/internal/workspace"
@@ -87,6 +89,7 @@ func main() {
 	}
 	if authn != nil {
 		workspace.NewHandler(st, authn).Register(mux)
+		form.NewHandler(st, authn, env("QTCLOUD_WORK_PUBLIC_BASE_URL", form.DefaultPublicBaseURL)).Register(mux)
 		piClient := pi.NewClient(pi.Config{
 			BaseURL:        env("QTCLOUD_PI_BASE_URL", ""),
 			CreateTimeout:  envDuration("QTCLOUD_PI_CREATE_TIMEOUT_SECONDS", 180*time.Second),
@@ -100,7 +103,7 @@ func main() {
 			log.Printf("qtcloud-work-provider: QTCLOUD_PI_BASE_URL 未配置，assistant 与 chat 接口未启用")
 		}
 	} else {
-		log.Printf("qtcloud-work-provider: 未配置 QTCLOUD_WORK_AUTH_* 或 QTCLOUD_WORK_TOKEN，工作区、assistant 与 chat 接口未启用")
+		log.Printf("qtcloud-work-provider: 未配置 QTCLOUD_WORK_AUTH_* 或 QTCLOUD_WORK_TOKEN，工作区、表单、assistant 与 chat 接口未启用")
 	}
 
 	log.Printf("qtcloud-work-provider starting on %s (store driver=%s path=%s)", addr, driver, path)

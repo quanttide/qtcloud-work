@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## [0.1.2-alpha.6] - 2026-12-29
+
+### Added
+
+- 表单定义管理接口（服务 JWT，scope `work:provider`）：`POST /forms`、`GET /forms`、`GET /forms/{formId}`、`PATCH /forms/{formId}`、`POST /forms/{formId}/publish`、`POST /forms/{formId}/close`
+- 表单领域校验（`internal/form`）：标题 1–200 字符、说明 0–1000 字符、字段 1–100 项、字段标识匹配 `^[A-Za-z_][A-Za-z0-9_]*$` 且表内唯一；字段类型 `text` / `textarea` / `number` / `select` / `multiselect` / `date` / `file`；`select` 与 `multiselect` 选项 1–100 项且不重复，其他类型不得带选项
+- 表单存储 `forms/<表单ID>.json`；首次发布生成不可猜测的填写令牌并派生 `link`（基址 `QTCLOUD_WORK_PUBLIC_BASE_URL`，默认 `https://lite.work.cloud.quanttide.com`，格式 `<基址>/form/<令牌>`）；草稿 / 已发布 / 已关闭状态流与幂等规则（草稿不能关闭，已关闭重新发布沿用原链接）
+- 请求体上限 1 MiB，超限回 `413 payload_too_large`；错误体保持 `{"error":{"code","message"}}`
+
+### Changed
+
+- 过渡期静态令牌校验失败的错误消息改为通用的「服务凭据无效」（此前写「工作区接口令牌无效」）；同步 `internal/workspace`、`internal/assistant` 注释中的服务 JWT 说明，启动日志补表单接口
+
+### Docs
+
+- README 补表单管理接口、`forms/` 数据布局、`QTCLOUD_WORK_PUBLIC_BASE_URL` 与错误码说明
+
 ## [0.1.2-alpha.5] - 2026-12-19
 
 ### Changed

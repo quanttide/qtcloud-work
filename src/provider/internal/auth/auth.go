@@ -102,7 +102,7 @@ func (a *Authenticator) Authenticate(r *http.Request) (int, string, string) {
 
 	if token := strings.TrimSpace(r.Header.Get(LegacyHeader)); token != "" {
 		if a.legacy == "" || !constantTimeEqual(token, a.legacy) {
-			return http.StatusUnauthorized, "unauthorized", "工作区接口令牌无效"
+			return http.StatusUnauthorized, "unauthorized", "服务凭据无效"
 		}
 		return 0, "", ""
 	}

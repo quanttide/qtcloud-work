@@ -9,7 +9,7 @@
 //
 // 会话由调用方（qtcloud provider）的对话标识标识；本服务只保存会话对应的
 // qtcloud-pi Agent 标识与工作区同步状态（对象键 assistant/sessions/<sessionId>.json），
-// 不保存对话消息历史。所有 /assistant 请求须带 X-Qtcloud-Work-Token 头。
+// 不保存对话消息历史。所有 /assistant 请求须带服务 JWT（scope work:provider），过渡期仍接受 X-Qtcloud-Work-Token。
 package assistant
 
 import (

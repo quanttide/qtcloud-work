@@ -15,7 +15,7 @@
 //
 // 对象键：workspaces/<工作区>.json 与
 // workspaces/<工作区>/categories/<类别>/artifacts/<产物>。
-// 所有 /workspaces 请求须带 X-Qtcloud-Work-Token 头；令牌拼在 QTCLOUD_WORK_TOKEN。
+// 所有 /workspaces 请求须带服务 JWT（scope work:provider），过渡期仍接受 X-Qtcloud-Work-Token；校验见 internal/auth。
 package workspace
 
 import (
