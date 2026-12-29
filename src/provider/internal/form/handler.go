@@ -24,12 +24,16 @@ import (
 // DefaultPublicBaseURL 是填写链接的默认公开地址（部署配置可覆盖）。
 const DefaultPublicBaseURL = "https://lite.work.cloud.quanttide.com"
 
+// MetaSyncer 在表单创建或字段修改后同步表格元信息。
+type MetaSyncer func(formID string, fields []Field, now string) error
+
 // Handler 是表单端点的 HTTP 处理器。
 type Handler struct {
 	st            store.Store
 	authn         *auth.Authenticator
 	now           func() time.Time
 	publicBaseURL string
+	syncMeta      MetaSyncer
 }
 
 // NewHandler 构造处理器。publicBaseURL 为空时使用 DefaultPublicBaseURL。
@@ -41,18 +45,27 @@ func NewHandler(st store.Store, authn *auth.Authenticator, publicBaseURL string)
 	return &Handler{st: st, authn: authn, now: time.Now, publicBaseURL: base}
 }
 
+// SetMetaSyncer 注入表格元信息同步；未注入时不同步（表格读取时仍会重建缓存）。
+func (h *Handler) SetMetaSyncer(fn MetaSyncer) {
+	h.syncMeta = fn
+}
+
 // Register 挂载表单管理路由，全部经服务 JWT 中间件。
 func (h *Handler) Register(mux *http.ServeMux) {
 	sub := http.NewServeMux()
+	h.RegisterRoutes(sub)
+	mux.Handle("/forms", h.authn.Require(sub))
+	mux.Handle("/forms/", h.authn.Require(sub))
+}
+
+// RegisterRoutes 只注册表单路由，由调用方统一包鉴权中间件（供与表格路由合并挂载）。
+func (h *Handler) RegisterRoutes(sub *http.ServeMux) {
 	sub.HandleFunc("POST /forms", h.create)
 	sub.HandleFunc("GET /forms", h.list)
 	sub.HandleFunc("GET /forms/{formId}", h.get)
 	sub.HandleFunc("PATCH /forms/{formId}", h.patch)
 	sub.HandleFunc("POST /forms/{formId}/publish", h.publish)
 	sub.HandleFunc("POST /forms/{formId}/close", h.close)
-
-	mux.Handle("/forms", h.authn.Require(sub))
-	mux.Handle("/forms/", h.authn.Require(sub))
 }
 
 func formKey(id string) string {
@@ -108,7 +121,32 @@ func (h *Handler) timestamp() string {
 	return h.now().UTC().Format(time.RFC3339)
 }
 
-func (h *Handler) apiForm(sf *storedForm) Form {
+func (h *Handler) syncTableMeta(sf *StoredForm) {
+	if h.syncMeta == nil {
+		return
+	}
+	if err := h.syncMeta(sf.ID, sf.Fields, sf.UpdatedAt); err != nil {
+		log.Printf("form: 同步表格元信息失败: %v", err)
+	}
+}
+
+// LoadForm 读取对象存储里的表单定义；不存在回 store.ErrNotFound。
+func LoadForm(st store.Store, id string) (*StoredForm, error) {
+	raw, err := st.GetObject(formKey(id))
+	if err != nil {
+		return nil, err
+	}
+	var sf StoredForm
+	if err := json.Unmarshal(raw, &sf); err != nil {
+		return nil, fmt.Errorf("解析表单: %w", err)
+	}
+	if sf.Fields == nil {
+		sf.Fields = []Field{}
+	}
+	return &sf, nil
+}
+
+func (h *Handler) apiForm(sf *StoredForm) Form {
 	fields := sf.Fields
 	if fields == nil {
 		fields = []Field{}
@@ -131,22 +169,11 @@ func (h *Handler) apiForm(sf *storedForm) Form {
 	return f
 }
 
-func (h *Handler) load(id string) (*storedForm, error) {
-	raw, err := h.st.GetObject(formKey(id))
-	if err != nil {
-		return nil, err
-	}
-	var sf storedForm
-	if err := json.Unmarshal(raw, &sf); err != nil {
-		return nil, fmt.Errorf("解析表单: %w", err)
-	}
-	if sf.Fields == nil {
-		sf.Fields = []Field{}
-	}
-	return &sf, nil
+func (h *Handler) load(id string) (*StoredForm, error) {
+	return LoadForm(h.st, id)
 }
 
-func (h *Handler) save(sf *storedForm) error {
+func (h *Handler) save(sf *StoredForm) error {
 	raw, err := json.MarshalIndent(sf, "", "  ")
 	if err != nil {
 		return err
@@ -155,12 +182,12 @@ func (h *Handler) save(sf *storedForm) error {
 }
 
 // allForms 读取 forms/ 下全部表单定义。
-func (h *Handler) allForms() ([]*storedForm, error) {
+func (h *Handler) allForms() ([]*StoredForm, error) {
 	keys, err := h.st.List("forms/")
 	if err != nil {
 		return nil, err
 	}
-	out := make([]*storedForm, 0, len(keys))
+	out := make([]*StoredForm, 0, len(keys))
 	for _, key := range keys {
 		rest := strings.TrimPrefix(key, "forms/")
 		if rest == key || strings.Contains(rest, "/") || !strings.HasSuffix(rest, ".json") {
@@ -170,7 +197,7 @@ func (h *Handler) allForms() ([]*storedForm, error) {
 		if err != nil {
 			return nil, err
 		}
-		var sf storedForm
+		var sf StoredForm
 		if err := json.Unmarshal(raw, &sf); err != nil {
 			return nil, fmt.Errorf("解析表单 %s: %w", key, err)
 		}
@@ -211,7 +238,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		fields = []Field{}
 	}
 	now := h.timestamp()
-	sf := &storedForm{
+	sf := &StoredForm{
 		ID:          newID("fm-"),
 		Title:       req.Title,
 		Description: req.Description,
@@ -225,6 +252,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal_error", "保存表单失败")
 		return
 	}
+	h.syncTableMeta(sf)
 	writeJSON(w, http.StatusCreated, h.apiForm(sf))
 }
 
@@ -258,7 +286,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 }
 
 // loadOrError 读取路径上的表单；不存在回 404，存储异常回 500。
-func (h *Handler) loadOrError(w http.ResponseWriter, id string) (*storedForm, int, string, string) {
+func (h *Handler) loadOrError(w http.ResponseWriter, id string) (*StoredForm, int, string, string) {
 	sf, err := h.load(id)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
@@ -328,6 +356,7 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal_error", "保存表单失败")
 		return
 	}
+	h.syncTableMeta(sf)
 	writeJSON(w, http.StatusOK, h.apiForm(sf))
 }
 

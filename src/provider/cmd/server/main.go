@@ -8,7 +8,8 @@
 // workspaces/<工作区>/categories/<类别>/artifacts/<产物>；
 // 对话对象键：chat/<对话>.json 与 chat/<对话>/messages/<消息>.json；
 // 对话会话状态键：assistant/sessions/<会话>.json；
-// 表单定义键：forms/<表单ID>.json。
+// 表单定义键：forms/<表单ID>.json；表格键：tables/<表单ID>/{meta.json,index.json,records/<记录ID>.json}；
+// 附件键：attachments/<表单ID>/<附件ID>/{meta.json,content}。
 //
 // 工作区、表单、assistant 与 chat 接口须带 Authorization: Bearer <qtcloud-auth 服务 JWT>，
 // 校验配置见 internal/auth（QTCLOUD_WORK_AUTH_*）；QTCLOUD_WORK_TOKEN 是过渡期的静态令牌。
@@ -29,6 +30,7 @@ import (
 	"github.com/quanttide/qtcloud-work-provider/internal/form"
 	"github.com/quanttide/qtcloud-work-provider/internal/pi"
 	"github.com/quanttide/qtcloud-work-provider/internal/store"
+	"github.com/quanttide/qtcloud-work-provider/internal/table"
 	"github.com/quanttide/qtcloud-work-provider/internal/workspace"
 )
 
@@ -89,7 +91,16 @@ func main() {
 	}
 	if authn != nil {
 		workspace.NewHandler(st, authn).Register(mux)
-		form.NewHandler(st, authn, env("QTCLOUD_WORK_PUBLIC_BASE_URL", form.DefaultPublicBaseURL)).Register(mux)
+		formsMux := http.NewServeMux()
+		formHandler := form.NewHandler(st, authn, env("QTCLOUD_WORK_PUBLIC_BASE_URL", form.DefaultPublicBaseURL))
+		tableHandler := table.NewHandler(st, authn)
+		formHandler.SetMetaSyncer(func(formID string, fields []form.Field, now string) error {
+			return tableHandler.SyncMeta(formID, fields, now)
+		})
+		formHandler.RegisterRoutes(formsMux)
+		tableHandler.RegisterRoutes(formsMux)
+		mux.Handle("/forms", authn.Require(formsMux))
+		mux.Handle("/forms/", authn.Require(formsMux))
 		piClient := pi.NewClient(pi.Config{
 			BaseURL:        env("QTCLOUD_PI_BASE_URL", ""),
 			CreateTimeout:  envDuration("QTCLOUD_PI_CREATE_TIMEOUT_SECONDS", 180*time.Second),

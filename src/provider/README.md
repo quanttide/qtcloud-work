@@ -1,6 +1,6 @@
 # provider · 工作云服务端
 
-量潮办公云的服务端（Go），按《量潮知识工作规范》的领域模型提供工作区、表单与对话 API。当前实现工作区与产物读写、表单定义管理（`/forms` 接口，表格与公开填写接口尚未实现）、面向 qtcloud-provider 的 assistant 会话接口，以及与 qtcloud-provider 同款的 `/chat*` 对话接口（本服务自存对话与消息历史）；工作区对话能力包括组装工作区上下文、同步产物到 Agent 沙箱、调用 qtcloud-pi 并透传 SSE、列出并写回产物变更。数据落本地文件或 OSS，只依赖标准库与阿里云 OSS SDK。
+量潮办公云的服务端（Go），按《量潮知识工作规范》的领域模型提供工作区、表单与对话 API。当前实现工作区与产物读写、表单定义与表格记录管理（`/forms` 接口，公开填写接口尚未实现）、面向 qtcloud-provider 的 assistant 会话接口，以及与 qtcloud-provider 同款的 `/chat*` 对话接口（本服务自存对话与消息历史）；工作区对话能力包括组装工作区上下文、同步产物到 Agent 沙箱、调用 qtcloud-pi 并透传 SSE、列出并写回产物变更。数据落本地文件或 OSS，只依赖标准库与阿里云 OSS SDK。
 
 ## 运行
 
@@ -75,6 +75,12 @@ go run ./cmd/server
 | PATCH | `/forms/{formId}` | 修改 `title`、`description` 或完整替换 `fields`；不改状态与链接；无有效更新字段回 `400 invalid_request` |
 | POST | `/forms/{formId}/publish` | 草稿生成填写链接并变为 `published`，已发布幂等，已关闭沿用原链接恢复；无字段回 `400 invalid_request` |
 | POST | `/forms/{formId}/close` | 已发布变为 `closed` 并记录 `closedAt`，已关闭幂等；草稿回 `409 conflict` |
+| GET | `/forms/{formId}/table` | 读取表格元信息 `{formId, fields, recordCount, updatedAt}`；字段取表单当前定义，记录数量按记录对象校正 |
+| GET | `/forms/{formId}/table/records` | 分页列出记录 `{records, recordCount, nextCursor?}`；`limit` 1–200 默认 50，`cursor` 不透明；按 `submittedAt` 倒序，同时间按 `id` 倒序 |
+| GET | `/forms/{formId}/table/records/{recordId}` | 读取一条记录；表单或记录不存在回 `404 not_found` |
+| DELETE | `/forms/{formId}/table/records/{recordId}` | 删除记录（幂等，记录不存在也回 `204`）；同时删除记录引用的附件并重建元信息与索引；表单不存在回 `404 not_found` |
+| GET | `/forms/{formId}/table/export?format=csv\|jsonl` | 导出记录：`format` 默认 `csv`，按 `submittedAt` 正序；CSV 带 UTF-8 BOM，表头 `recordId`、`submittedAt` 与当前字段名称，多选用 `;`，附件输出原始文件名；JSONL 每行一条记录；无记录时 CSV 只表头、JSONL 空正文 |
+| GET | `/forms/{formId}/attachments/{attachmentId}` | 读取附件正文，`Content-Type` 取上传时的类型，`Content-Disposition` 携带原始文件名；附件不存在或不属于该表单回 `404 not_found` |
 
 表单字段、请求与响应细节见 [接口参考](../../docs/api-references/provider.md)。接口错误体统一为 `{"error":{"code":"…","message":"…"}}`：`400 invalid_request`、`401 unauthorized` / `token_expired`、`403 forbidden`、`404 not_found`、`409 conflict` / `etag_mismatch`、`413 payload_too_large`、`500 internal_error`（对话另有 `upstream_unavailable`）。
 
@@ -86,6 +92,11 @@ go run ./cmd/server
 <数据根目录或桶>/
 ├── metadata.json                                                 只登记本 provider 的工作区
 ├── forms/<表单ID>.json                                            表单定义：字段、状态、填写链接令牌与时间戳
+├── tables/<表单ID>/meta.json                                     表格元信息：字段定义、记录数量与更新时间
+├── tables/<表单ID>/index.json                                    记录索引（可重建缓存）
+├── tables/<表单ID>/records/<记录ID>.json                         提交记录（事实来源）
+├── attachments/<表单ID>/<附件ID>/meta.json                       附件元信息：字段标识、文件名、大小与类型
+├── attachments/<表单ID>/<附件ID>/content                        附件正文
 ├── workspaces/<工作区>.json                                       工作区
 │   └── workspaces/<工作区>/categories/<类别>/artifacts/<产物>       产物正文
 ├── chat/<对话>.json                                               对话对象
@@ -102,7 +113,7 @@ go run ./cmd/server
 ## 待补
 
 - 材料、工作流、工作任务等其余领域对象的端点尚未实现；
-- 表单表格相关：表格元信息、记录、附件与导出（`provider/v0.1.2-alpha.7`）与公开填写接口（`provider/v0.1.2-beta.1`）尚未实现；MVP 不提供删除表单；
+- 表单表格相关：公开填写接口 `/public/forms/*`（含附件上传与公开提交，`provider/v0.1.2-beta.1`）尚未实现；MVP 不提供删除表单；
 - `Idempotency-Key` 尚未实现；
 - 鉴权已接身份云服务 JWT（scope `work:provider`）；用户 JWT 与租户/角色仍未接，`/chat` 不按租户分目录；
 - `/chat` 写回产物暂不写 `artifact.put` / `artifact.delete` 审计（审计留 qtcloud provider）。

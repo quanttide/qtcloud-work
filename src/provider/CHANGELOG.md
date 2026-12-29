@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.1.2-alpha.7] - 2026-12-29
+
+### Added
+
+- 表格与记录存储（`internal/table`）：`tables/<表单ID>/meta.json`、`index.json`、`records/<记录ID>.json`；记录对象为事实来源，元信息与索引是可重建缓存；表单创建与字段修改后同步表格元信息
+- 管理端点：`GET /forms/{formId}/table`、`GET /forms/{formId}/table/records`（`limit` 1–200 默认 50、`cursor` 不透明，按 `submittedAt` 倒序、同时间按 `id` 倒序）、`GET /forms/{formId}/table/records/{recordId}`、`DELETE /forms/{formId}/table/records/{recordId}`（幂等 `204`，级联删除引用附件并重建缓存）
+- 导出 `GET /forms/{formId}/table/export?format=csv|jsonl`：按提交时间正序；CSV 带 UTF-8 BOM、表头 `recordId` / `submittedAt` 与当前字段名称、多选用 `;`、附件输出原始文件名；JSONL 每行一条按当前字段过滤的记录；无记录时 CSV 只表头、JSONL 空正文
+- 附件：`attachments/<表单ID>/<附件ID>/{meta.json,content}` 存储与 `GET /forms/{formId}/attachments/{attachmentId}` 下载；`WriteSubmission` 解析附件引用、首次引用绑定记录；附件不存在或不属于本表单或字段回 `400 invalid_request`，已绑定其他记录回 `409 conflict`；删除记录级联删除引用附件
+- 测试覆盖记录分页与排序、删除幂等与附件级联、导出顺序与表头、索引/元信息重建、并发提交恢复，以及表单与表格路由共享 `/forms` 前缀
+
+### Changed
+
+- `internal/form` 导出 `StoredForm` 与 `LoadForm` 供表格包复用；表单路由改为 `RegisterRoutes`，与表格路由合并挂到同一 `/forms` 鉴权入口
+
 ## [0.1.2-alpha.6] - 2026-12-29
 
 ### Added

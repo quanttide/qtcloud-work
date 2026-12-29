@@ -88,8 +88,8 @@ type Form struct {
 	ClosedAt    *string `json:"closedAt"`
 }
 
-// storedForm 是对象存储里的表单定义，比接口对象多填写令牌、不存派生链接。
-type storedForm struct {
+// StoredForm 是对象存储里的表单定义，比接口对象多填写令牌、不存派生链接。
+type StoredForm struct {
 	ID          string  `json:"id"`
 	Title       string  `json:"title"`
 	Description string  `json:"description"`
