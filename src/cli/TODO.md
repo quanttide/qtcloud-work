@@ -6,6 +6,7 @@
 
 - 正式最新：`cli/v0.1.0`。
 - 预发布最新：`cli/v0.1.1-beta.2`（`Cargo.toml` 版本同名）；已接 provider `/chat*`、`/workspaces*`、产物与鉴权命令。
+- 下一预发布号：`cli/v0.1.1-beta.3`（基础收口）→ `cli/v0.1.1-beta.4`（表单与记录资源命令）→ `cli/v0.1.1-beta.5`（远端装载、错误映射与契约冻结）→ 正式 `cli/v0.1.1`（待用户发令）。`cli/v0.1.1` 未切正式版，新能力续 `v0.1.1` 的 beta 序列，不另起 `v0.1.2`。
 - 本地工作流、工单、判据、材料与位置装载仍在本地文件驱动，不依赖服务。
 - 验收闸门见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
@@ -17,7 +18,7 @@
 - [ ] 保持 `chat` 为单一动作、不恢复对话 CRUD；保持 `document list` 现状，拆分留给后续 minor 并按迁移表处理；不改本地装载语义与 `--json` 信封。
 - [ ] 跑齐现有测试与校验脚本，整理 `cli/v0.1.1-beta.3` 与正式 `v0.1.1` 候选证据；正式 tag 与 crates.io 发布由用户发令。
 
-## cli/v0.1.2-alpha.1（表单与记录资源命令）
+## cli/v0.1.1-beta.4（表单与记录资源命令）
 
 - [ ] 新增 `form` 资源：`form list`（`GET /forms`）、`form get <表单>`（`GET /forms/{formId}`）、`form create --from <文件>`（`POST /forms`，字段定义从 JSON/YAML 文件读入，沿用文档导入约定）、`form update <表单> --from <文件>`（`PATCH /forms/{formId}`，全量替换字段）。
 - [ ] 非 CRUD 白名单新增 `form publish <表单>`（`POST /forms/{formId}/publish`）与 `form close <表单>`（`POST /forms/{formId}/close`）；发布无字段、草稿关闭、404 等错误映射到退出码 1 与可读提示。
@@ -26,7 +27,7 @@
 - [ ] 非 CRUD 白名单新增 `record export <表单>`（支持 `--format csv|jsonl` 与 `--out <文件>`；默认格式与导出顺序按接口参考执行，CSV/JSONL 原样落盘或输出）。
 - [ ] 假 provider 测试覆盖：表单 list/get/create/update/publish/close、记录 list/get/delete/export、`--json` 信封、退出码、`--dry-run`、404/409/400 错误映射。
 
-## cli/v0.1.2-beta.1（远端装载、错误映射与契约冻结）
+## cli/v0.1.1-beta.5（远端装载、错误映射与契约冻结）
 
 ### 远端装载（工作区与产物）
 
@@ -36,12 +37,12 @@
 
 ### 文档与契约
 
-- [ ] 新增接口参考 `src/cli/docs/api-references/form.md` 与 `record.md` 并在 `index.md` 登记；更新 README 命令表、导览、`help` 分组与 `CHANGELOG.md`（`0.1.2-alpha/beta`）。
+- [ ] 新增接口参考 `src/cli/docs/api-references/form.md` 与 `record.md` 并在 `index.md` 登记；更新 README 命令表、导览、`help` 分组与 `CHANGELOG.md`（`0.1.1-beta.4/beta.5`）。
 - [ ] 记录删除幂等 204、表单/记录 404、导出格式非法 400、分页游标不合法 400 等错误码映射与退出码测试；`validate-usecases.sh` 与契约测试同步。
-- [ ] 契约冻结：`form` / `record` 命令名、参数、输出信封与退出码固化；只修缺陷；整理正式 `v0.1.2` 候选证据，正式 tag 与发布由用户发令。
+- [ ] 契约冻结：`form` / `record` 命令名、参数、输出信封与退出码固化；只修缺陷；整理正式 `v0.1.1` 候选证据，正式 tag 与发布由用户发令。
 
 ## 预发布节奏
 
-- `cli/v0.1.1-beta.3`：现有 beta.2 收口（帮助、文档、契约测试），支撑正式 `v0.1.1`。
-- `cli/v0.1.2-alpha.1`：表单与记录资源命令、假 provider 测试、接口参考初稿。
-- `cli/v0.1.2-beta.1`：远端装载、错误映射、契约冻结与文档收口，支撑正式 `v0.1.2`。
+- `cli/v0.1.1-beta.3`：现有 beta.2 收口（帮助、文档、契约测试）。
+- `cli/v0.1.1-beta.4`：表单与记录资源命令、假 provider 测试、接口参考初稿。
+- `cli/v0.1.1-beta.5`：远端装载、错误映射、契约冻结与文档收口，支撑正式 `v0.1.1`。

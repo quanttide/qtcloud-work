@@ -85,6 +85,10 @@ go run ./cmd/server
 
 `metadata.json` 记录 `schema`（`qtcloud.work/1`）、`path_rule` 与 `workspaces` 列表（名称、标题、更新时间），随工作区创建、更新、删除重写。桶只归 qtcloud-work 使用；qtcloud provider 的集合不落在此桶。`/chat` 与 qtcloud provider 的 `/chat*` 并存，两套对话记录各自落桶（标识不通用）。
 
+## 规划与文档
+
+- [正式版规划](ROADMAP.md)、[预发布版本规划](TODO.md)、[固定规则](CONTRIBUTING.md)；根规划见 [../../ROADMAP.md](../../ROADMAP.md)
+
 ## 待补
 
 - 材料、工作流、工作任务等其余领域对象的端点尚未实现；

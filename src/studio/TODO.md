@@ -5,6 +5,7 @@
 ## 当前基线
 
 - 版本字段：`pubspec.yaml` = `0.1.0`；无 tag；`CHANGELOG.md` 为 Unreleased。
+- 下一预发布号：`studio/v0.1.0-alpha.1`（工程收口）→ `studio/v0.1.0-alpha.2`（provider 客户端与表单编辑）→ `studio/v0.1.0-beta.1`（表格删除导出、发布线与契约冻结）→ 正式 `studio/v0.1.0`（待用户发令）。`studio/v0.1.0` 未切正式版，表单与表格续 `v0.1.0` 序列，不另起 `studio/v0.1.1`。
 - 已有：任务、流程、设置三屏；`lib/` 领域模型已收回本仓；`test/` 分层；`scripts/parity.sh` 与 CLI 对表 24 条一致。
 - 验收闸门见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 - 工具链与结构待收口项见 [开发路线图](docs/dev-guide/roadmap.md)；表单页面规格见 [studio 接口参考](../../docs/api-references/studio.md)。
@@ -15,13 +16,7 @@
 - [ ] 保持任务、流程、设置三屏与现有本地文件能力行为不变；`sh scripts/parity.sh` 24 条一致不退化。
 - [ ] 跑齐 `flutter analyze`、`flutter test`、`sh scripts/parity.sh`；整理 `studio/v0.1.0-alpha.1` 预发布证据与未完成项清单。
 
-## studio/v0.1.0-beta.1（发布线与基线契约冻结）
-
-- [ ] 确认 Studio 发布线与版本策略（`studio/v0.1.0` tag 与 `.github/workflows/release-studio.yml` 对齐）；核对 `pubspec.yaml`、README、CHANGELOG 与部署工作流一致。
-- [ ] `src/studio/doc/` 页面原型与 README 中“命令行依赖/旧目录名”表述更新到现状；开发路线图中已完成的整理与剩余事项对齐。
-- [ ] 契约冻结：现有任务、流程、设置三屏与本地文件能力不改；只修缺陷与文档；跑齐闸门并整理正式 `studio/v0.1.0` 候选证据，正式 tag 与部署由用户发令。
-
-## studio/v0.1.1-alpha.1（provider 客户端与表单编辑）
+## studio/v0.1.0-alpha.2（provider 客户端与表单编辑）
 
 ### 数据层与连接
 
@@ -43,18 +38,19 @@
 - [ ] 记录详情：显示提交时间、记录标识、当前字段值与附件；附件通过管理下载接口下载；记录删除入口先保留占位或按 alpha 范围只读。
 - [ ] 字段变化语义：新增字段旧记录为空；删除字段不显示列但旧值仍在记录对象；字段改名/改顺序列标题跟随；字段类型修改只影响之后展示/提交。
 
-## studio/v0.1.1-beta.1（表格删除、导出与契约冻结）
+## studio/v0.1.0-beta.1（表格删除导出、发布线与契约冻结）
 
 - [ ] 记录删除：删除前确认，调用 `DELETE /forms/{formId}/table/records/{recordId}` 并刷新列表与记录数；删除成功/失败提示。
 - [ ] 导出：`导出` 选择 CSV 或 JSONL，调用 `/forms/{formId}/table/export` 下载；失败保留当前表格并提示。
 - [ ] widget 测试：表单列表/新建、字段编辑与校验、预览、发布/关闭/重新发布、链接复制、表格分页、记录详情、删除确认、导出、错误与空态；用假 provider 客户端覆盖。
-- [ ] 更新 `src/studio/doc/` 页面原型文档（侧栏、表单列表/编辑/预览/表格/记录/导出）与 `src/studio/README.md`、`CHANGELOG.md`（`0.1.1-alpha/beta`）；核对 `docs/api-references/studio.md` 与实现一致。
+- [ ] 更新 `src/studio/doc/` 页面原型文档（侧栏、表单列表/编辑/预览/表格/记录/导出）与 `src/studio/README.md`、`CHANGELOG.md`（`0.1.0-alpha/beta`）；核对 `docs/api-references/studio.md` 与实现一致。
+- [ ] 确认 Studio 发布线与版本策略（`studio/v0.1.0` tag 与 `.github/workflows/release-studio.yml` 对齐）；核对 `pubspec.yaml`、README、CHANGELOG 与部署工作流一致。
+- [ ] `src/studio/doc/` 页面原型与 README 中“命令行依赖/旧目录名”表述更新到现状；开发路线图中已完成的整理与剩余事项对齐。
 - [ ] 保持 `sh scripts/parity.sh` 全绿（不破坏本地任务/流程对表）；`flutter analyze`、`flutter test` 全绿。
-- [ ] 契约冻结：`studio/v0.1.1` 表单与表格页面行为固化；整理正式 `studio/v0.1.1` 候选证据，正式 tag、Web 构建、OSS 上传与 CDN 刷新由用户发令。
+- [ ] 契约冻结：现有任务、流程、设置三屏、本地文件能力与表单/表格页面行为固化；只修缺陷；整理正式 `studio/v0.1.0` 候选证据，正式 tag、Web 构建、OSS 上传与 CDN 刷新由用户发令。
 
 ## 预发布节奏
 
 - `studio/v0.1.0-alpha.1`：现有工作台工程债收口与回归。
-- `studio/v0.1.0-beta.1`：发布线、文档与基线契约冻结，支撑正式 `studio/v0.1.0`。
-- `studio/v0.1.1-alpha.1`：provider 客户端、表单列表/编辑/字段/预览/发布/关闭与表格只读。
-- `studio/v0.1.1-beta.1`：表格删除/导出、错误态、完整测试与文档收口，支撑正式 `studio/v0.1.1`。
+- `studio/v0.1.0-alpha.2`：provider 客户端、表单列表/编辑/字段/预览/发布/关闭与表格只读。
+- `studio/v0.1.0-beta.1`：表格删除/导出、发布线、错误态、完整测试与文档收口，支撑正式 `studio/v0.1.0`。

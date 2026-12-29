@@ -6,7 +6,7 @@
 
 | 端 | 当前版本与最近 tag | 已有技术能力 |
 | :-- | :-- | :-- |
-| provider | `CHANGELOG.md` 与 tag 为 `provider/v0.1.2-alpha.5`（正式最新 `provider/v0.1.0`） | 工作区与产物接口、file/oss 双存储驱动、assistant 会话、`/chat*` 与 SSE、服务 JWT 鉴权（scope `work:provider`） |
+| provider | `CHANGELOG.md` 与 tag 为 `provider/v0.1.2-alpha.5`（正式最新 `provider/v0.1.0`；`v0.1.1` 仅历史 alpha、未发正式版，正式序列由 `v0.1.2` 接续） | 工作区与产物接口、file/oss 双存储驱动、assistant 会话、`/chat*` 与 SSE、服务 JWT 鉴权（scope `work:provider`） |
 | cli | `Cargo.toml` = `0.1.1-beta.2`；tag `cli/v0.1.1-beta.2`（正式最新 `cli/v0.1.0`） | 本地 YAML/Markdown 工作流与工单；远端 health/auth/workspace/category/chat/message/change/artifact；资源 + 动作命令面 |
 | lite | `package.json` = `0.1.0-alpha.2`；tag `lite/v0.1.0-alpha.2`（无正式 tag） | 助理、空间、我的三个一级；对话与 SSE、工作区上下文、成果写回、空间浏览与阅读、服务连接设置 |
 | studio | `pubspec.yaml` = `0.1.0`；无 tag；`CHANGELOG.md` 为 Unreleased | Flutter Web 工作台；任务、流程、设置三屏；与 CLI 对表的本地实现；`doc/` 原型文档 |
@@ -47,27 +47,20 @@ CLI(Rust, 工作流/工单 + provider 管理入口) ──┘                   
 
 | 预发布版本组合（建议） | 技术目标 | 支撑的正式版（见 ROADMAP） |
 | :-- | :-- | :-- |
-| `provider/v0.1.2-beta.1`、`cli/v0.1.1-beta.3`、`lite/v0.1.0-beta.1`、`studio/v0.1.0-alpha.1` 与 `studio/v0.1.0-beta.1` | 基础工作台、助理对话与终端入口收口 | 根 `v0.1.0` |
-| `provider/v0.1.3-alpha.1`、`provider/v0.1.3-alpha.2`、`provider/v0.1.3-beta.1`；`cli/v0.1.2-alpha.1`、`cli/v0.1.2-beta.1`；`lite/v0.1.1-alpha.1`、`lite/v0.1.1-beta.1`；`studio/v0.1.1-alpha.1`、`studio/v0.1.1-beta.1` | 表单收集与表格结果 MVP | 根 `v0.1.1` |
+| `provider/v0.1.2-alpha.6`、`provider/v0.1.2-alpha.7`、`provider/v0.1.2-beta.1`；`cli/v0.1.1-beta.3`、`cli/v0.1.1-beta.4`、`cli/v0.1.1-beta.5`；`lite/v0.1.0-alpha.3`、`lite/v0.1.0-alpha.4`、`lite/v0.1.0-beta.1`；`studio/v0.1.0-alpha.1`、`studio/v0.1.0-alpha.2`、`studio/v0.1.0-beta.1` | 基础工作台收口与表单收集、表格结果 MVP（各端在办版本内续号，不另起新版本） | 根 `v0.1.0` |
 
 > 根 TODO 不重复各端实现细单；批次的实现任务在各 scope TODO 中，根只列该批次的待办引用与跨端验收。
+>
+> **推进顺序（按版本号逐号前进，不跨批、不跳号）**：各端在办版本（provider `v0.1.2`、cli `v0.1.1`、lite `v0.1.0`、studio `v0.1.0`）均未切正式版，`provider/v0.1.2` 尚未结束；新能力续当前在办版本的 alpha/beta 序列，不另起下一个版本号。表单与表格 MVP 放在 `provider/v0.1.2-alpha.6/alpha.7/beta.1`、`cli/v0.1.1-beta.4/beta.5`、`lite/v0.1.0-alpha.3/alpha.4`、`studio/v0.1.0-alpha.2`，不跳到 `provider/v0.1.3` 等下一版本号。
 
-## 3. 预发布批次：基础版收口（支撑根正式版 `v0.1.0`）
+## 3. 预发布批次：基础工作台与表单表格 MVP（支撑根正式版 `v0.1.0`）
 
-- [ ] provider：按 [src/provider/TODO.md](src/provider/TODO.md) 的 `provider/v0.1.2-beta.1` 批次推进（文档、测试与契约冻结）。
-- [ ] cli：按 [src/cli/TODO.md](src/cli/TODO.md) 的 `cli/v0.1.1-beta.3` 批次推进（帮助、文档与契约测试收口）。
-- [ ] lite：按 [src/lite/TODO.md](src/lite/TODO.md) 的 `lite/v0.1.0-beta.1` 批次推进（文档、测试与发布证据）。
-- [ ] studio：按 [src/studio/TODO.md](src/studio/TODO.md) 的 `studio/v0.1.0-alpha.1` 与 `studio/v0.1.0-beta.1` 批次推进（工作台工程收口与发布线）。
-- [ ] 根验收：各端上述预发布闸门全绿；`python3 -m pytest` 全绿；各端 CHANGELOG、README、产品文档与该批次版本事实一致；整理正式 `v0.1.0` 证据，正式 tag、部署与线上回读由用户发令。
-- [ ] 根 README 补规划与产品文档入口：指向 `ROADMAP.md`、`TODO.md` 与表单/表格文档；保持目录树与发布说明同步。
-
-## 4. 预发布批次：表单与表格 MVP（支撑根正式版 `v0.1.1`）
-
-- [ ] provider：按 [src/provider/TODO.md](src/provider/TODO.md) 的 `provider/v0.1.3-alpha.1`、`provider/v0.1.3-alpha.2` 与 `provider/v0.1.3-beta.1` 批次推进。
-- [ ] studio：按 [src/studio/TODO.md](src/studio/TODO.md) 的 `studio/v0.1.1-alpha.1` 与 `studio/v0.1.1-beta.1` 批次推进。
-- [ ] lite：按 [src/lite/TODO.md](src/lite/TODO.md) 的 `lite/v0.1.1-alpha.1` 与 `lite/v0.1.1-beta.1` 批次推进。
-- [ ] cli：按 [src/cli/TODO.md](src/cli/TODO.md) 的 `cli/v0.1.2-alpha.1` 与 `cli/v0.1.2-beta.1` 批次推进。
+- [ ] provider：按 [src/provider/TODO.md](src/provider/TODO.md) 的 `provider/v0.1.2-alpha.6`、`provider/v0.1.2-alpha.7` 与 `provider/v0.1.2-beta.1` 批次推进（现有接口收口 + 表单与字段 + 表格记录附件导出 + 公开填写集成冻结）。
+- [ ] cli：按 [src/cli/TODO.md](src/cli/TODO.md) 的 `cli/v0.1.1-beta.3`、`cli/v0.1.1-beta.4` 与 `cli/v0.1.1-beta.5` 批次推进（基础收口 + 表单与记录资源命令 + 远端装载与契约冻结）。
+- [ ] lite：按 [src/lite/TODO.md](src/lite/TODO.md) 的 `lite/v0.1.0-alpha.3`、`lite/v0.1.0-alpha.4` 与 `lite/v0.1.0-beta.1` 批次推进（公开填写页 + 附件错误态 + 基础与公开填写收口）。
+- [ ] studio：按 [src/studio/TODO.md](src/studio/TODO.md) 的 `studio/v0.1.0-alpha.1`、`studio/v0.1.0-alpha.2` 与 `studio/v0.1.0-beta.1` 批次推进（工程收口 + 表单编辑 + 表格删除导出与发布线）。
 - [ ] 根端到端用例：新增 `tests/e2e/form-roundtrip.md` 与 `tests/e2e/test_form_roundtrip.py`，用确定性 provider 存储与测试夹具跑通“创建表单 → 发布 → 读取公开表单 → 上传附件与提交 → 查询记录 → 导出 CSV/JSONL”；断言公开接口无需服务 JWT、记录字段与附件引用正确。
 - [ ] 扩展 `tests/support` 与 `tests/README.md`：登记表单端到端用例、运行方式、环境变量与清理规则；如需要，补不依赖 qtcloud-pi 的 provider 启动夹具。
 - [ ] 文档与实现同步：`docs/api-references/lite.md` 与 `docs/user-guide/lite.md` 补公开填写页入口与步骤；`docs/api-references/provider.md`、`docs/api-references/studio.md`、`docs/dev-guide/form.md`、`docs/dev-guide/table.md` 与实际实现核对一致。
-- [ ] 根验收：provider、studio、lite、cli 对应表单预发布闸门全绿；根端到端通过；文档与接口参考一致；准备正式 `v0.1.1` 证据，正式 tag、生产部署与线上回读由用户发令。
+- [ ] 根 README 补规划与产品文档入口：指向 `ROADMAP.md`、`TODO.md` 与表单/表格文档；保持目录树与发布说明同步。
+- [ ] 根验收：各端上述预发布闸门全绿；`python3 -m pytest` 全绿；根端到端通过；各端 CHANGELOG、README、产品文档与文档实现一致；整理正式 `v0.1.0` 证据，正式 tag、生产部署与线上回读由用户发令。

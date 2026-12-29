@@ -15,6 +15,15 @@ qtcloud-work/
     └── studio/           # 工作台（Flutter Web）：办公云的图形界面入口
 ```
 
+## 规划与文档
+
+- [正式版本规划](ROADMAP.md)：业务目标、正式版业务结果与版本序列
+- [预发布版本规划](TODO.md)：alpha / beta 批次、技术实现分解与跨端验收
+- [固定规则](CONTRIBUTING.md)：规划文件分工、正式版准入、工程闸门与发布纪律
+- 产品文档：[表单介绍](docs/intro/form.md)、[表格介绍](docs/intro/table.md)、[表单用户指南](docs/user-guide/form.md)、[表格用户指南](docs/user-guide/table.md)、[表单开发指南](docs/dev-guide/form.md)、[表格开发指南](docs/dev-guide/table.md)
+- 接口参考：[provider](docs/api-references/provider.md)、[studio](docs/api-references/studio.md)、[lite](docs/api-references/lite.md)
+- 各端自己的规划与规则见 `src/provider/`、`src/cli/`、`src/lite/`、`src/studio/` 下的 `ROADMAP.md`、`TODO.md`、`CONTRIBUTING.md`
+
 ## 发布
 
 CLI 以 `cli/vX.Y.Z` 标签触发发布：先校验版本与变更记录，再构建三平台二进制、挂到 GitHub Release、发布到 crates.io。

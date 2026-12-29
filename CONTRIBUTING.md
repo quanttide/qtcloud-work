@@ -41,10 +41,11 @@
 
 ## 预发布节奏
 
-1. **alpha**：契约、字段、端点、页面与命令在真实代码中迭代；每个 alpha 本地闸门绿，可本地回读核心路径；不承诺稳定。
-2. **beta**：契约冻结，只修缺陷与体验；表单/表格接口、公开接口与命令面以接口参考为准；完成正式业务验收所需证据。
-3. **rc（可选）**：只修阻塞、冻结回归；是否设置由发布风险与用户决定。
-4. **正式**：满足“正式版准入”的准入，由用户发令切正式；agent 不自行改正式版本字段、不打正式 tag、不触发生产发布。
+1. **版本号按序逐号前进**：每端从当前基线 tag 的下一号开始，同一基底内 alpha → beta → 正式；当前在办版本未切正式版前，新能力续当前版本的 alpha/beta 序列，不另起下一个版本号；下一基底版本在前一正式版由用户发令切出后再进入；不跨批、不跳预发布号，也不补发已跳过的正式号。
+2. **alpha**：契约、字段、端点、页面与命令在真实代码中迭代；每个 alpha 本地闸门绿，可本地回读核心路径；不承诺稳定。
+3. **beta**：契约冻结，只修缺陷与体验；表单/表格接口、公开接口与命令面以接口参考为准；完成正式业务验收所需证据。
+4. **rc（可选）**：只修阻塞、冻结回归；是否设置由发布风险与用户决定。
+5. **正式**：满足“正式版准入”的准入，由用户发令切正式；agent 不自行改正式版本字段、不打正式 tag、不触发生产发布。
 
 ## 工程闸门
 
@@ -84,4 +85,4 @@ python3 -m pytest
 - 发布链：CLI 走 `cli/v*` tag（crates.io、GitHub Release）；Studio 走 `studio/v*` tag（OSS + CDN）；provider 走 `provider/v*` tag（FC 镜像 + terraform）；Lite 走 `lite/v*` tag（OSS + CDN）。工作流见 `.github/workflows/`。
 - 基础设施：provider 桶 `qtcloud-work-provider`；Lite 桶 `qtcloud-work-lite` 与域名 `lite.work.cloud.quanttide.com`；Studio 桶 `qtcloud-work-studio` 与域名 `work.cloud.quanttide.com`；基础设施在 `manifests/terraform/provider.tf`、`lite.tf`。
 - provider 表单能力沿用现有存储驱动；填写链接的公开地址由部署配置决定，Lite 按 `link` 解析令牌，不把链接路径写进接口契约。
-- MVP 已知未做项：`Idempotency-Key` 未实现；表单不按租户分目录；无独立索引服务；Studio 发布线未开；表单删除不在 MVP。它们不阻塞 `v0.1.1` 业务验收，进入 `v0.2.0` 或后续版本处理。
+- MVP 已知未做项：`Idempotency-Key` 未实现；表单不按租户分目录；无独立索引服务；Studio 发布线未开；表单删除不在 MVP。它们不阻塞根 `v0.1.0` 业务验收，进入 `v0.2.0` 或后续版本处理。
