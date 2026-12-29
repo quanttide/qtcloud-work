@@ -1,92 +1,63 @@
-# provider ROADMAP
+# provider ROADMAP（正式版规划）
 
-qtcloud-work provider（`src/provider/`，Go）。当前版本 `0.1.2-alpha.1`：提供工作区与产物接口（`/workspaces`、`/workspaces/{workspace}/categories/{category}/artifacts/{artifact}`），并承接工作区对话能力——组装工作区上下文、把产物同步到 Agent 沙箱、注入资料清单、透传 qtcloud-pi 的 SSE、列出并写回产物变更。
-接口约定与模块见 [provider 说明](README.md)；工作区对话由 qtcloud provider 以身份云服务 JWT 调用（`scope=work:provider`，旧的共享令牌仅作过渡）。下一版续 `v0.1.2` 的 alpha 序列（发 `v0.1.2-alpha.2`：0.1.2 正式版尚未发，不另起修订位）把 qtcloud provider 那套对话接口在本服务复刻一份，CLI 与 Lite 可直接调 `/chat*`——修订位只加不改，既有工作区接口与 `/assistant/*` 一律不动。
+> **文件分工**
+> - 本 ROADMAP：provider 为谁创造什么业务价值、支撑哪些**正式版业务结果**、已发布正式版事实与正式版规划。
+> - [TODO.md](TODO.md)：**预发布版本规划**（alpha / beta 批次）、资源与端点实现任务、测试与文档。
+> - 全局正式版见根 [ROADMAP.md](../../ROADMAP.md)，全局预发布节奏见根 [TODO.md](../../TODO.md)。
 
-## v0.1.2-alpha.5：鉴权接身份云服务 JWT
+qtcloud-work provider（`src/provider/`，Go，根路径 REST）是办公云四端（Studio、Lite、CLI 与外部集成）共享的领域与数据服务；自身不提供界面。
 
-服务间凭据统一走身份云：应用层（qtcloud provider）在 qtcloud-auth 登记服务账号，用 `client_credentials` 换取 15 分钟 RS256 服务 JWT，以 `Authorization: Bearer` 调用本服务。本服务本地验签，校验 `iss`、`aud`（`qtcloud-work`）与 scope（`work:provider`），通过后按服务主体处理请求；不再接受原始共享密钥。
+## 1. 业务定位
 
-| 项 | 对应位置 | 验收 |
-|:---|:---------|:-----|
-| 服务 JWT 验签 | `internal/auth` | JWKS 或静态 PEM 验签成功；`iss` / `aud` / scope 任一不符拒绝；过期回 `401 token_expired` |
-| 工作区、assistant、chat 路由接入 | `internal/workspace`、`internal/assistant` | 三条路由统一走鉴权中间件；无凭据或无效 `401`，scope 不足 `403` |
-| 过渡兼容 | `QTCLOUD_WORK_TOKEN` | 未配身份云公钥时旧 `X-Qtcloud-Work-Token` 仍可用；配置后不再使用 |
+provider 把办公云的工作区、产物、助理对话以及表单与表格沉淀为权威且可授权访问的记录：Studio 的图形界面、Lite 的轻量入口与 CLI 的远端操作都由它承载数据与契约。
 
-不做用户 JWT 与租户：本服务只被应用层调用，租户隔离留在应用层；`/chat` 仍不按租户分目录。
+边界：不提供界面与交互；不实现工作流/工单执行；不实现表单填写页与表格展示；MVP 不引入数据库或独立索引服务。
 
-## v0.1.2：对外提供 qtcloud 同款 /chat API
+## 2. 为谁创造价值
 
-对话接口上移到本服务：qtcloud provider 现有的 `/chat*`（创建、列出、获取、删除对话，列消息历史，发消息 SSE，工作区变更与写回）逐条复刻，路径、请求体、响应与事件字段与 qtcloud 仓云 API 参考（`docs/api-references/provider.md`）第 8 节一致。会话与消息历史由本服务自己落桶，`/assistant/sessions/*` 留给 qtcloud provider 调用方，两条接口共用同一层实现。与 qtcloud provider 那份 `/chat*` **并存**：两份都在，调用方按入口选一条。本版改掉 v0.1.1 那条「不保存对话消息历史与对话列表」：消息历史从此归本服务。
+| 调用方 | provider 提供的业务价值 |
+| :-- | :-- |
+| **Studio** | 表单定义、发布状态、表格元信息、记录与导出；工作区与产物读写；对话与变更写回 |
+| **Lite** | 助理对话、空间读接口、公开表单读取与提交；不需要服务 JWT 的公开填写接口 |
+| **CLI 与 AI/开发者** | 远端工作区、产物、对话、变更以及表单、发布、记录查询与导出接口 |
+| **外部集成** | 稳定的根路径 REST 契约与统一错误体 `{"error":{"code","message"}}`；后续只做兼容增量 |
 
-### 做
+## 3. 已发布正式版（事实基线）
 
-| 项 | 对应位置 | 验收 |
-|:---|:---------|:-----|
-| 对话管理 | `POST /chat`、`GET /chat`、`GET /chat/{conversationId}`、`DELETE /chat/{conversationId}` | 创建回 `201` 对话对象 `{id,title,createdAt,updatedAt}`，`title` 省略时首条消息生成、上限 200 字符；列表按 `updatedAt` 倒序；删除释放 pi Agent、删干净会话与消息后回 `204`、对话不存在回 `404` |
-| 消息历史 | `GET /chat/{conversationId}/messages` | 正序返回 `{messages:[{id,role,content,workspace?,createdAt}]}`，`role` 取 `user` 或 `assistant`，`workspace` 只出现在带工作区上下文的用户消息上 |
-| 发言与流式 | `POST /chat/{conversationId}/messages` | 请求体 `{message,workspace?}`；带 `workspace` 与不带都走现有会话实现（同步产物、注入资料清单、透传 SSE、Agent 过期重建重试一次），用户消息与 `token` 事件文本落消息历史 |
-| 工作区变更与写回 | `/chat/{conversationId}/workspace/changes`、`/chat/{conversationId}/workspace/apply` | 响应 `{workspace,changes[]}` 与 `{workspace,applied,changes[]}`，`action` 取 `create` / `update` / `delete`；单产物超 16 MiB 回 `413` |
-| 数据布局与文档 | `chat/<conversationId>.json`、`chat/<conversationId>/messages/<messageId>.json`；README 接口表与数据布局、CHANGELOG、`metadata.json` | 会话标识仍是 `^[A-Za-z0-9][A-Za-z0-9_-]*$`；`assistant/sessions/<sessionId>.json` 照旧只存 Agent 标识、上下文摘要与同步状态；README 两节同步改 |
+- `provider/v0.1.0`（2026-12-18）：工作区与产物接口、file/oss 双存储驱动、鉴权与基础持久化。
+- 当前预发布版本、已有 assistant/`/chat*` 与鉴权实现进度见 [TODO.md](TODO.md) 与 [CHANGELOG.md](CHANGELOG.md)；接口与数据布局见 [README.md](README.md) 与 [provider 接口参考](../../docs/api-references/provider.md)。
 
-### 不做
+## 4. 正式版规划（业务结果；版本号为建议，由用户拍板）
 
-- 不接用户 JWT 与租户（没有 `/tenants`、PAT，对话不按租户分目录）；服务 JWT 已在 `v0.1.2-alpha.5` 接入；
-- 不写 `artifact.put` / `artifact.delete` 审计（审计留 qtcloud provider）；
-- 不删 `/assistant/sessions/*`，不改 pi 调用与工作区上下文渲染；
-- 不动 qtcloud provider 侧的 `/chat*`（并存，不要求它下线对话），也不与它共享对话记录；
-- 不做材料、工作流、工作任务等其余领域对象。
+> provider 不单独为发版而发版：正式号与根 ROADMAP 的业务结果对齐。预发布版本规划见 [TODO.md](TODO.md)。
 
-### 约束
+| 正式版（建议） | 支撑的办公云业务结果 | provider 在其中承担的业务职责 | 业务验收 |
+| :-- | :-- | :-- | :-- |
+| **`v0.1.2`** | **办公云基础工作台与助理对话**（根 `v0.1.0`） | 工作区与产物服务、assistant 会话、`/chat*` 与 SSE、服务 JWT 鉴权；保持现有接口兼容 | 现有 workspace/assistant/chat/auth 测试全绿；鉴权 401/403 与 SSE 回归通过；版本、tag、README、CHANGELOG 一致；发布后工作区对话主链路可用 |
+| **`v0.1.3`** | **表单收集与表格结果 MVP**（根 `v0.1.1`） | `/forms*` 管理与发布、`/public/forms/{token}*` 公开读取/上传/提交、`/forms/{formId}/table*` 记录查询/读取/删除/导出、附件与对象存储 | 表单与表格领域、存储、接口集成测试全绿；公开接口不要求服务 JWT；状态流、字段校验、分页、导出、附件绑定与删除、索引重建覆盖；文档与实现一致；发布后完成一次真实收集 |
+| **`v0.2.0`**（远景，需发令） | **办公云团队协作与规模化**（根 `v0.2.0`） | 身份与租户权限接入；记录量扩大时独立索引服务；附件清理与更大规模查询；必要时收口历史过渡鉴权 | 多租户权限与独立索引服务集成测试通过；既有表单表格契约不改或兼容迁移；第二个真实团队场景验证 |
 
-- 「同款」指路径、请求体、响应字段与 SSE 事件名照云 API 参考 8.1–8.8 对齐，不自创字段、不擅改命名；
-- 错误沿用本服务既有 `{error:{code,message}}`（`invalid_request` / `not_found` / `conflict` / `payload_too_large` / `upstream_unavailable` / `internal_error`），不引 `tenant_required` 一类租户码；
-- 对话标识由本服务生成（客户端只看到生成的 id）；`/assistant/sessions/{sessionId}` 那个由调用方自带标识的用法不变；
-- 并存期间两套对话记录各自落桶（本服务 `chat/`，qtcloud provider `chat/<租户>/`），标识不通用：一个入口建的对话只能经那个入口读历史，不问对方要消息；
-- 修订位只装不破面：本轮只新增端点与集合（`/chat*`、`chat/` 两个键位），`/workspaces*`、`/assistant/sessions/*` 的路径、请求体、响应与错误码都不动；
-- 版本节奏：本版续 `v0.1.2` 的 alpha 序列、发 `v0.1.2-alpha.2`（`0.1.2-alpha.1` 已发那版不动；0.1.2 正式版未发，不另起修订位），正式版由人类确认。与 qtcloud provider 并存（已定）：它保留自己的 `/chat*`，本服务另起一份；它那份 ROADMAP 里「对外 `/chat*` 不迁往 qtcloud-work」的表述要同批改口，改那份另开一轮。
+正式版准入遵循根 [ROADMAP.md](../../ROADMAP.md) §5：业务结果成立、契约可承诺、安全与隐私成立、版本事实一致、用户发令。
 
-## v0.1.1：承接工作区上下文与 qtcloud-pi 调用
+## 5. 业务与安全纪律（provider 侧不可让步项）
 
-调用链固定为：Lite / CLI → qtcloud-provider `/chat*` → qtcloud-work-provider assistant API → qtcloud-pi。
+1. **表单与表格只有两个核心对象**：一份表单对应一张表格；表格随表单创建，不引入 Database、Dataset、View；不提供独立表格增删改。
+2. **公开填写不滥用服务令牌**：`/public/forms/*` 不挂服务 JWT 中间件，以填写令牌作为访问凭据；令牌不可猜测且不出现在日志；管理接口仍须服务 JWT。
+3. **记录对象是事实来源**：表格元信息与索引只是可重建缓存；字段修改不改写历史记录；删除记录删除其引用附件。
+4. **数据最小化与最小披露**：公开读取只返回表单与字段定义；不返回内部令牌、服务凭据与导出所需的内部统计。
+5. **兼容增量优先**：`/workspaces*`、`/assistant/*`、`/chat*` 的路径、请求体、响应与错误码不改；新能力走可选字段与新增端点；破坏性变更留 `v0.2.0`。
+6. **对象存储优先**：MVP 沿用 file/oss 双驱动，不引入数据库；独立索引服务只替换查询实现，不改上层对象模型。
 
-### 做
+## 6. 破坏性边界（留 `v0.2.0`，启动需用户确认）
 
-| 项 | 对应位置 | 验收 |
-|:---|:---------|:-----|
-| assistant 会话接口 | `/assistant/sessions/{sessionId}/messages`、`DELETE /assistant/sessions/{sessionId}`、`/workspace/changes`、`/workspace/apply` | 带 `workspace` 的消息同步产物到沙箱并注入资料清单（不含正文）；SSE 透传；变更列出与写回产物；Agent 过期重建一次 |
-| 会话状态 | `assistant/sessions/<sessionId>.json` | 只保存 Agent 标识、上下文摘要与同步状态；不保存消息历史；删除会话释放 Agent |
-| 上下文与 pi 客户端 | `internal/workcontext`、`internal/pi` | 与 qtcloud provider 迁出前的语义一致（工作区模式），测试覆盖渲染、摘要、文件同步与写回 |
-| 部署接入 | `manifests/terraform/provider.tf`、`deploy-provider.yml` | FC 挂平台 VPC 访问 qtcloud-pi 的 FC 内网触发器；注入 `QTCLOUD_PI_BASE_URL`；超时 300 秒；Agent 过期返回 404 并清理会话标识 |
+- 引入租户/用户身份并改变现有服务 JWT/资源寻址；
+- 把表格查询切换为独立索引服务并改变索引/元信息数据布局；
+- 删除表单及其级联清理规则改变；
+- 现有 `/workspaces*`、`/chat*`、`/assistant/*` 的兼容性破坏；
+- 附件存储或链接令牌模型的不兼容重构。
 
-### 不做
+新增 `/forms*`、`/public/forms/*`、表格记录与导出端点、附件端点与文档均为兼容增量，走 `v0.1.x`。
 
-- 不保存对话消息历史与对话列表（由 qtcloud-provider 维护）；
-- 不对外暴露身份云鉴权（沿用共享令牌 `X-Qtcloud-Work-Token`）；
-- 不实现材料、工作流、工作任务等其余领域对象。
+## 7. 规划正本关系
 
-### 约束
-
-- 不直接访问 qtcloud-provider 的存储与接口；
-- 网关 `/qtcloud-work/*` 只透传共享令牌、`If-Match` 与查询参数；
-- 版本节奏：先发本端 `v0.1.1`，再发 qtcloud provider `v0.2.0`；正式版由人类确认。
-
-## 验证
-
-```bash
-cd src/provider && gofmt -l . && go vet ./... && go test ./...
-qtcloud-devops release audit --scope provider
-```
-
-线上验收（`provider/v0.1.2-alpha.2` 之后）：
-
-- `POST /chat` 建对话、`POST /chat/{对话}/messages` 带与不带 `workspace` 均回 SSE 并落消息历史，`GET .../messages` 读得到完整对话；
-- `GET .../workspace/changes` 与 `POST .../workspace/apply` 返回并写回产物，单产物超 16 MiB 回 `413`；
-- `DELETE /chat/{对话}` 释放 Agent、删干净对话与消息并回 `204`；
-- 带 `X-Qtcloud-Work-Token` 才通，缺令牌回 `403`；`/assistant/sessions/*` 原调用方不受影响。
-
-线上验收（`provider/v0.1.1-alpha.1` 之后）：
-
-- `POST /assistant/sessions/<会话>/messages` 带与不带 `workspace` 均能经 qtcloud provider 返回 SSE；
-- `GET .../workspace/changes` 与 `POST .../workspace/apply` 返回并写回产物；
-- `DELETE /assistant/sessions/<会话>` 释放 Agent 并回 `204`。
+本文件是 provider 正式版规划；预发布版本规划与实现任务在 [TODO.md](TODO.md)；接口细节见 [provider 接口参考](../../docs/api-references/provider.md)，表单与表格领域约定见 [form 开发指南](../../docs/dev-guide/form.md) 与 [table 开发指南](../../docs/dev-guide/table.md)。分歧以用户最新拍板与已发布 tag 为准。

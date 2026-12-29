@@ -1,62 +1,60 @@
-# cli ROADMAP
+# cli ROADMAP（正式版规划）
 
-qtcloud-work CLI（`src/cli/`，Rust）。当前版本 `0.1.1-beta.2`：本地文件驱动——读 YAML 与 Markdown、写记录、跑判据，不启服务；`health` / `auth` / `workspace list` / `category list` / `chat` / `message` / `change` / `artifact` 走远端。`v0.1.1` 接上 provider 的 `/chat*` 与产物接口，并把命令面从动词式换代成「资源 + 动作」：一律 `<资源> <动作> [定位]`，动作只用 `list` / `get` / `create` / `update` / `delete` 五个词，非 CRUD 动作只留白名单（清单见 `help` 导览）；`chat` 是单一动作，不做对话 CRUD。`beta.1` 补令牌本地配置、工作区与类别只读列举、跨工作区搬运，并把帮助里的文档路径改到实际目录；`beta.2` 按易用性评审补动作词白名单与术语表，并对齐接口参考。远端装载（工作区与产物）排在 `v0.1.2`。命令与字段见[接口参考](docs/api-references/index.md)，位置装载见[开发指南·适配层](docs/dev-guide/adapter.md)。
+> **文件分工**
+> - 本 ROADMAP：CLI 为谁创造什么业务价值、支撑哪些**正式版业务结果**、已发布正式版事实与正式版规划。
+> - [TODO.md](TODO.md)：**预发布版本规划**（alpha / beta 批次）、命令面、接口与测试任务。
+> - 全局正式版见根 [ROADMAP.md](../../ROADMAP.md)，全局预发布节奏见根 [TODO.md](../../TODO.md)。
 
-## v0.1.1：接上 provider 的对话接口，命令面换代成「资源 + 动作」
+qtcloud-work CLI（`src/cli/`，Rust）是办公云的终端入口，也是 AI 与开发者操作 Provider 的入口。它同时承担两件事：本地工作流、工单与判据的编排，以及调用 provider 完成工作区、产物、对话、变更、表单与记录操作。
 
-调用链：qtcloud-work CLI → qtcloud-work provider `/chat*`（只打本服务那套，不走 qtcloud provider 的；两份 `/chat*` 并存，对话记录各归各的，标识不通用）。基址仍是 `--server` > 环境变量 `QTCLOUD_WORK_API_BASE_URL` > 默认网关。
+## 1. 业务定位：终端里的办公云
 
-### 做
+CLI 让知识工作可以通过命令完成和复现：工作流定义干什么，工单记这一趟怎么走，判据判算不算完；远端部分让同一套命令直接操作 provider 的工作区、对话与表单表格能力，不必打开图形界面。
 
-| 项 | 对应位置 | 验收 |
-|:---|:---------|:-----|
-| 令牌与基址 | `cli.rs`、`health.rs`、令牌装载 | 令牌取 `QTCLOUD_WORK_TOKEN`，放 `X-Qtcloud-Work-Token` 头；缺令牌时远端几组退出码非 0，标准错误给出环境变量名与配法，不静默退回本地；`--server` 说明由「探活用」改为远端动作共用 |
-| 对话命令（`0.1.1-alpha.1` 起，`alpha.3` 按资源拆开，`beta.1` 收紧 chat） | `src/chat/`、`src/cli/commands/`、`src/cli/handlers/` | `chat` 是单一动作：`chat <消息> [--workspace <工作区>]` 新建对话并发第一条消息；`message list <对话>` / `message create <对话> <消息> [--workspace]` 看历史与续发言；`change list <对话> [--workspace]` / `change apply <对话> [--workspace]`（`apply` 保留原动词）。工作区名缺省取本地工作区身份（`workspace.yaml`）里的 `name`，`--workspace` 另指；`chat` 两者都没有时不带工作区上下文，直接问普通问题 |
-| 令牌本地配置（`0.1.1-beta.1`） | `src/config.rs`、`src/remote/client.rs`、`src/cli/commands/auth.rs`、`src/cli/handlers/auth.rs` | 令牌优先取环境变量 `QTCLOUD_WORK_TOKEN`，没设读 `$XDG_CONFIG_HOME/qtcloud-work/config.yaml`（Unix 0600）；`auth login` 保存、`auth logout` 清除、`auth status` 只报来源与基地址；缺令牌报错给出两种修法 |
-| 只读寻址与跨区搬运（`0.1.1-beta.1`） | `src/remote/workspace.rs`、`src/remote/category.rs`、`src/remote/transfer.rs`、`src/cli/commands/` | `workspace list`（`GET /workspaces`）与 `category list [--workspace]`（`GET /workspaces/{workspace}/categories`）补上只读寻址链；`artifact move <类别>/<产物> [--workspace 源] --to <目标>` 先读源、确认目标不存在、写目标再删源，支持 `--dry-run`；跨区搬运不再塞进单区对话模型 |
-| 产物接口（`0.1.1-alpha.2` 起，`alpha.3` 补到五个，`beta.1` 加搬运共六个） | `src/remote/`（`artifact.rs` 读、`upload.rs` 写）、`src/cli/commands/artifact.rs` | 六个动作对应 provider 的产物接口：`artifact list <类别>`（`GET …/artifacts`）、`artifact get <类别>/<产物>`（`GET`，不带 `--json` 时正文原样印到标准输出）、`artifact create <类别>/<产物> <文件>`（先读一次确认不存在，存在即报冲突并提示改用 `artifact update`）、`artifact update <类别>/<产物> <文件> [--if-match <ETag>]`（`PUT`，409 报「重读再写」）、`artifact delete <类别>/<产物>`（`DELETE`，回 204 幂等）、`artifact move`（跨工作区搬运，详见上一行）；写动作都支持 `--dry-run` |
-| 命令面换代（`0.1.1-alpha.3`，`beta.1` 调整 chat） | `src/cli/commands.rs` 与 `src/cli/commands/`、`src/cli/handlers/`、`src/help.rs` | 一律 `<资源> <动作> [定位]`，动作只用五个词：`document list [<名字>] [--show]`；`workspace list` / `audit`；`category list`；`material list [<路径>…]`；`workflow create / get / list / check`（`get --out` 带走、`create --from` 导进来）；`order create / get / list / next / done / delete` 加 `order record create`；`chat <消息>`；`auth login / logout / status`；`message list / create`；`change list / apply`；`artifact list / get / create / update / move / delete`；`help` / `health` 不变。旧名不留别名 |
-| 契约与文档 | `--json` 信封、退出码、导览与三份文档 | 结果信封仍是 `ok` / `lines` / `columns` / `rows` / `data`，退出码仍是 0 / 1，`--dry-run`、四处位置装载与 `--server` / 令牌语义不动；新命令照信封；`help` 导览按新命令重排并由测试钉住「不再出现旧命令名」；接口参考新增 `document.md` / `workspace.md` / `message.md` / `change.md` 并删去 `search.md` / `catalog.md` / `audit.md`；README 命令表与依赖表同步 |
+Studio 负责图形编辑与查看，CLI 负责脚本、自动化和终端操作；Provider 保存数据与执行领域规则，CLI 负责命令面、参数、输出信封与本地工作流。
 
-### 不做
+## 2. 为谁创造价值
 
-- 不改工作区、产物、工作流、工单、判据的落点：本轮全是本地文件，远端装载排 `v0.1.2`；
-- 不接身份云 JWT 与租户（provider 这一侧只有共享令牌）；
-- 旧命令不留别名、不做过渡期兼容层（alpha 期一次改净；迁移表见 `CHANGELOG.md` 的 `0.1.1-alpha.3` 一节）；
-- 不把 `order next` 的智能体调用换成远端，本地 `pi` 照旧。
+| 角色 | 现在的痛点 | CLI 给他/她的价值 |
+| :-- | :-- | :-- |
+| **AI 与开发者** | 多处入口、接口用法不一致，脚本难以复用 | 统一“资源 + 动作”命令面与 `--json` 信封，可操作工作区、对话、产物、表单与记录 |
+| **知识工作者** | 工作流与判据停在文档或脑中，执行过程无记录 | 本地工作流、工单、封面、流水与判据把一次工作变成可执行、可复盘的过程 |
+| **自动化脚本** | 批量任务要手工点界面，容易漏改 | 写动作支持 `--dry-run`，命令可脚本化；表单发布、记录查询与导出可直接接入流程 |
+| **运维与巡检** | 服务状态与工作区内容需要单独工具 | `health`、`auth`、`workspace list`、`category list`、`artifact` 等只读入口直接查 provider |
 
-### 约束
+## 3. 已发布正式版（事实基线）
 
-- 破面说明（`0.1.1-alpha.3`）：本轮就是破面，四类——① 改名：`workflow` / `order` / `chat` 的 `show` 改 `get`，`artifact put` 改 `update`；② 合并：`search` 与 `catalog` 合并成 `document list`，`audit` 归进 `workspace audit`，`material` 与 `workflow export` / `import` 归到列表/`get --out`/`create --from`，`order journal` 归到 `order record create`；③ 拆分：`chat` 的消息与变更拆到 `message` 与 `change` 两个新资源；④ 补动作：`artifact` 补 `list` / `create` / `delete`。`beta.1` 再把 `chat` 的四个 CRUD 动作收成单一动作 `chat <消息>`，并补 `auth` / `category` / `artifact move`；既有命令名的入参、`--json` 字段与退出码仍是同一套信封与 0 / 1，不动的只有这两样；
-- 位置不进模型这条不变：`--root` / `--data` / `--workflows` / `--artifacts` 语义不动，远端动作只多 `--workspace` 一个指向 provider 工作区名的参数；`workflow get --out` 里的 `--out` 是导出落点本身，不另存结果文件；
-- `change apply` 照写动作的规矩支持 `--dry-run`：给了就只算并印将要写回的变更，不调 provider 的 `apply`；
-- 版本节奏：等 provider `v0.1.2-alpha.2` 的 `/chat*` 上线后再发 cli `v0.1.1`（先发 `v0.1.1-alpha.1` 预发布，正式版由人类确认）。
+- `cli/v0.1.0`：本地文件驱动的工作流、工单、判据与材料命令。
+- 当前预发布版本、已接 provider `/chat*` 与产物命令的进度见 [TODO.md](TODO.md) 与 [CHANGELOG.md](CHANGELOG.md)；命令与选项见 [README.md](README.md) 与 [接口参考](docs/api-references/index.md)。
 
-## v0.1.2：远端装载（工作区与产物）
+## 4. 正式版规划（业务结果；版本号为建议，由用户拍板）
 
-工作区身份与产物读写另一条装载：`--remote` 选定，缺省仍是本地装载（`LocalWorkspace`）。
+| 正式版（建议） | 支撑的办公云业务结果 | CLI 在其中承担的业务职责 | 业务验收 |
+| :-- | :-- | :-- | :-- |
+| **`v0.1.1`** | **办公云基础终端入口**（根 `v0.1.0`） | 现有工作流、工单、判据与本地文件能力保持；provider 的工作区、产物、对话、消息、变更与鉴权操作可用；命令面与帮助文档收口 | `cargo fmt/clippy/test`、文档校验脚本、用例与契约测试全绿；`--json` 信封与退出码 0/1 稳定；README、CHANGELOG、接口参考一致；发布后可从终端完成对话、消息续发言、变更写回与产物读写 |
+| **`v0.1.2`** | **表单与记录终端入口**（根 `v0.1.1`） | 新增表单资源命令（创建、修改字段、发布、关闭、查询）与记录资源命令（查询、读取、删除、导出）；支持从文件导入字段定义；远端装载工作区与产物可用 | 假 provider 测试覆盖表单/记录主链路、分页、导出、错误码与 `--dry-run`；接口参考新增 `form.md` 与 `record.md`；发布后可用 CLI 完成一次表单创建、发布、记录查询与导出 |
+| **`v0.2.0`**（远景，需发令） | **办公云团队协作与规模化**（根 `v0.2.0`） | 鉴权切到身份云用户/服务凭据，远端装载覆盖更多本地与服务一致场景；与 provider 一起接入独立索引服务 | 身份云鉴权回归、跨端契约测试与旧令牌迁移说明完成；不破坏 `--json` 信封；正式发布由用户发令 |
 
-| 项 | 对应位置 | 验收 |
-|:---|:---------|:-----|
-| 远端工作区 | `workspace/` | 工作区身份读 `GET /workspaces/{workspace}`，`id` / `name` / `title` / `description` / `created_at` / `updated_at` 与本地 `workspace.yaml` 同名同义；`--remote` 下不再本地开账 |
-| 远端产物 | `artifact/`、`--artifacts` | 产物读写走 `/workspaces/{workspace}/categories/{category}/artifacts*`；`PUT` 带 `If-Match`，`409` 冲突时重读再定、不覆盖；单产物超 16 MiB 报错指回 provider 的限制 |
+正式版准入遵循根 [ROADMAP.md](../../ROADMAP.md) §5：业务结果成立、契约可承诺、安全与隐私成立、版本事实一致、用户发令。
 
-不做：不改本地装载下的任何行为；不把工作流定义、工单与判据搬到服务端。
+## 5. 业务纪律
 
-## 验证
+1. **资源 + 动作**：一律 `<资源> <动作> [定位]`；动作只用 `list` / `get` / `create` / `update` / `delete`，非 CRUD 动作只进入白名单（如 `workflow check`、`order next/done`、`change apply`、`artifact move`、`auth login/logout/status`、`form publish/close`、`record export` 等，最终以接口参考为准）。
+2. **输出契约稳定**：`--json` 结果信封（`ok` / `lines` / `columns` / `rows` / `data`）与退出码 0 / 1 是脚本契约；写动作支持 `--dry-run`。
+3. **一处能力一处文档**：每个资源有接口参考与导览；帮助里的接口参考路径与仓库实际目录一致；契约测试覆盖全部子命令。
+4. **本地与远端不混账**：本地位置不进领域模型；远端调用明确 `--server`、令牌与工作区参数；缺令牌时给出可操作修法，不静默退回本地。
+5. **版本号归用户**：所有号都是建议；正式 tag、crates.io 发布与生产相关操作由用户发令。
 
-```bash
-cargo fmt --check
-cargo clippy --all-targets --locked -- -D warnings
-cargo test --locked
-sh scripts/validate-usecases.sh
-sh scripts/validate-line-count.sh
-sh scripts/validate-changelog.sh
-```
+## 6. 破坏性边界（留 `v0.2.0`，启动需用户确认）
 
-线上验收（`cli/v0.1.1` 之后）：
+- 删除或改名既有命令 / 动作，不再保留历史别名；
+- 把 `chat` / `health` 等单条命令并入资源 + 动作；
+- 鉴权从 `X-Qtcloud-Work-Token` 切换到身份云 JWT 并改变令牌配置方式；
+- 远端装载改变本地默认行为；
+- `--json` 信封字段、退出码或 `--dry-run` 语义变更。
 
-- `qtcloud-work chat "…"` 新建对话并拿到流式回复，`message create` 续发言、`message list` 读得到完整对话，`change list` 与 `change apply` 把产物写回工作区；
-- `auth login <令牌>` 后不设环境变量也能调用远端，`workspace list` → `category list` → `artifact list` → `artifact get` 走通只读寻址；`artifact move … --to <目标工作区>` 完成跨工作区搬运；
-- 缺 `QTCLOUD_WORK_TOKEN` 时远端几组退出码非 0，提示里给出配法；
-- `--json` 结果信封（`ok` / `lines` / `columns` / `rows` / `data`）与退出码 0 / 1 与 `0.1.0` 逐字一致（命令名换代见 `CHANGELOG.md` 迁移表）。
+新增 `form`、`record` 资源命令、远端装载与只读查询为兼容增量，走 `v0.1.x`。
+
+## 7. 规划正本关系
+
+本文件是 CLI 正式版规划；预发布版本规划与实现任务在 [TODO.md](TODO.md)；命令与字段细节见 [接口参考](docs/api-references/index.md)；位置装载与适配见 [开发指南](docs/dev-guide/adapter.md)。分歧以用户最新拍板与已发布 tag 为准。
