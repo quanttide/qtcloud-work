@@ -1,10 +1,6 @@
 # qtcloud-work TODO（预发布版本规划）
 
-> **文件分工**
-> - **[ROADMAP.md](ROADMAP.md)**：正式版规划（业务目标、正式版业务结果、准入与版本序列）。
-> - **本 TODO**：**预发布版本规划**（alpha / beta / rc 批次）、技术实现分解、工程闸门与跨端待办引用。各端预发布细单见 [provider](src/provider/TODO.md)、[studio](src/studio/TODO.md)、[lite](src/lite/TODO.md)、[cli](src/cli/TODO.md)。
->
-> **授权边界**：已授权调整各 scope 的 ROADMAP/TODO（规划层）。本文件的版本号与预发布批次是**建议**；预发布批次本地闸门绿后可准备证据，正式版本字段、正式 tag、生产部署、terraform apply 与线上回读须用户发令。
+> **文件分工与固定规则**：本文件只写预发布版本规划（alpha / beta / rc 批次）；正式版规划见 [ROADMAP.md](ROADMAP.md)；授权边界、规划文件分工、预发布节奏、工程闸门、阻塞缺陷与发布平台纪律见 [CONTRIBUTING.md](CONTRIBUTING.md)。各端预发布细单见 [provider](src/provider/TODO.md)、[studio](src/studio/TODO.md)、[lite](src/lite/TODO.md)、[cli](src/cli/TODO.md)。
 
 ## 0. 当前技术基线（磁盘与 tag 事实）
 
@@ -75,48 +71,3 @@ CLI(Rust, 工作流/工单 + provider 管理入口) ──┘                   
 - [ ] 扩展 `tests/support` 与 `tests/README.md`：登记表单端到端用例、运行方式、环境变量与清理规则；如需要，补不依赖 qtcloud-pi 的 provider 启动夹具。
 - [ ] 文档与实现同步：`docs/api-references/lite.md` 与 `docs/user-guide/lite.md` 补公开填写页入口与步骤；`docs/api-references/provider.md`、`docs/api-references/studio.md`、`docs/dev-guide/form.md`、`docs/dev-guide/table.md` 与实际实现核对一致。
 - [ ] 根验收：provider、studio、lite、cli 对应表单预发布闸门全绿；根端到端通过；文档与接口参考一致；准备正式 `v0.1.1` 证据，正式 tag、生产部署与线上回读由用户发令。
-
-## 5. 预发布节奏与工程闸门
-
-1. **alpha**：契约、字段、端点、页面与命令在真实代码中迭代；每个 alpha 本地闸门绿，可本地回读核心路径；不承诺稳定。
-2. **beta**：契约冻结，只修缺陷与体验；表单/表格接口、公开接口与命令面以接口参考为准；完成正式业务验收所需证据。
-3. **rc（可选）**：只修阻塞、冻结回归；是否设置由发布风险与用户决定。
-4. **正式**：满足 [ROADMAP.md](ROADMAP.md) §5 的准入，由用户发令切正式；agent 不自行改正式版本字段、不打正式 tag、不触发生产发布。
-
-本地闸门（每次改对应端都跑）：
-
-```bash
-# provider
-cd src/provider && gofmt -l . && go vet ./... && go test ./...
-
-# cli
-cd src/cli && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings \
-  && cargo test --locked && sh scripts/validate-usecases.sh \
-  && sh scripts/validate-line-count.sh && sh scripts/validate-changelog.sh
-
-# lite
-cd src/lite && npm ci && npm test && npm run lint && npm run build
-
-# studio
-cd src/studio && flutter analyze && flutter test && sh scripts/parity.sh
-
-# 根端到端
-python3 -m pytest
-```
-
-## 6. 阻塞缺陷（命中即不得切对应正式版）
-
-- 管理接口无服务 JWT、scope 不足或过期令牌仍返回成功。
-- 公开填写接口错误要求服务 JWT，或填写令牌/服务凭据出现在日志、错误消息与响应中。
-- 表单状态流错误：草稿可以提交、关闭后仍能提交、重新发布更换填写链接、删除记录后记录数量与导出不一致。
-- 字段修改后历史记录被改写/丢失；记录列表排序、分页游标或导出顺序/表头与接口参考不符。
-- 附件可跨表单引用、删除记录未清理附件、超限附件仍被保存。
-- Studio 表单编辑/发布/表格查看主链路不可用；Lite 公开填写页需要登录或读取本地服务连接令牌；CLI 表单/记录命令破坏现有 `--json` 信封与退出码。
-- 版本字段、tag、CHANGELOG、README、文档与线上部署不是同一版本事实。
-
-## 7. 发布与平台事项
-
-- 发布链：CLI 走 `cli/v*` tag（crates.io、GitHub Release）；Studio 走 `studio/v*` tag（OSS + CDN）；provider 走 `provider/v*` tag（FC 镜像 + terraform）；Lite 走 `lite/v*` tag（OSS + CDN）。工作流见 `.github/workflows/`。
-- 基础设施：provider 桶 `qtcloud-work-provider`；Lite 桶 `qtcloud-work-lite` 与域名 `lite.work.cloud.quanttide.com`；Studio 桶 `qtcloud-work-studio` 与域名 `work.cloud.quanttide.com`；基础设施在 `manifests/terraform/provider.tf`、`lite.tf`。
-- provider 表单能力沿用现有存储驱动；填写链接的公开地址由部署配置决定，Lite 按 `link` 解析令牌，不把链接路径写进接口契约。
-- MVP 已知未做项：`Idempotency-Key` 未实现；表单不按租户分目录；无独立索引服务；Studio 发布线未开；表单删除不在 MVP。它们不阻塞 `v0.1.1` 业务验收，进入 `v0.2.0` 或后续版本处理。

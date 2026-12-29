@@ -1,12 +1,12 @@
 # studio TODO（预发布版本规划）
 
-> **分工**：本文件规划 Studio 的**预发布版本**（alpha / beta 批次）与实现任务；正式版业务结果与准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局预发布节奏见根 [TODO.md](../../TODO.md)。版本号为建议，正式 tag 与部署需用户发令。
+> **文件分工与固定规则**：本文件规划 Studio 的**预发布版本**（alpha / beta 批次）与实现任务；正式版规划见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)；业务纪律、破坏性边界、验收闸门与授权边界见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 当前基线
 
 - 版本字段：`pubspec.yaml` = `0.1.0`；无 tag；`CHANGELOG.md` 为 Unreleased。
 - 已有：任务、流程、设置三屏；`lib/` 领域模型已收回本仓；`test/` 分层；`scripts/parity.sh` 与 CLI 对表 24 条一致。
-- 验收闸门：`flutter analyze && flutter test`、`sh scripts/parity.sh`。
+- 验收闸门见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 - 工具链与结构待收口项见 [开发路线图](docs/dev-guide/roadmap.md)；表单页面规格见 [studio 接口参考](../../docs/api-references/studio.md)。
 
 ## studio/v0.1.0-alpha.1（现有工作台工程收口）

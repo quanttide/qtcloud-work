@@ -1,13 +1,13 @@
 # provider TODO（预发布版本规划）
 
-> **分工**：本文件规划 provider 的**预发布版本**（alpha / beta 批次）与实现任务；正式版业务结果与准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局预发布节奏见根 [TODO.md](../../TODO.md)。版本号为建议，正式 tag 与生产发布需用户发令。
+> **文件分工与固定规则**：本文件规划 provider 的**预发布版本**（alpha / beta 批次）与实现任务；正式版规划见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)；业务纪律、破坏性边界、验收闸门与授权边界见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 当前基线
 
 - 正式最新：`provider/v0.1.0`。
 - 预发布最新：`provider/v0.1.2-alpha.5`（`assistant`、`/chat*`、服务 JWT 鉴权）；代码与 [CHANGELOG.md](CHANGELOG.md) 一致。
 - 存储：file/oss 双驱动；`workspaces/`、`workspaces/<工作区>/categories/<类别>/artifacts/`、`chat/`、`assistant/sessions/`。
-- 验收闸门：`gofmt -l .` 无输出、`go vet ./...`、`go test ./...`。
+- 验收闸门见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## provider/v0.1.2-beta.1（支撑正式版 v0.1.2）
 

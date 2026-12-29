@@ -1,12 +1,12 @@
 # lite TODO（预发布版本规划）
 
-> **分工**：本文件规划 Lite 的**预发布版本**（alpha / beta 批次）与实现任务；正式版业务结果与准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局预发布节奏见根 [TODO.md](../../TODO.md)。版本号为建议，正式 tag 与部署需用户发令。
+> **文件分工与固定规则**：本文件规划 Lite 的**预发布版本**（alpha / beta 批次）与实现任务；正式版规划见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)；业务纪律、破坏性边界、验收闸门与授权边界见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 当前基线
 
 - 当前预发布 `lite/v0.1.0-alpha.2`（`package.json`、tag `lite/v0.1.0-alpha.2`）；尚无正式 tag。
 - 已有三个一级：助理、空间、我的；主链路测试见 `src/App.test.tsx`，API 与错误映射见 `src/api/client.test.ts`。
-- 验收闸门：`npm ci && npm test && npm run lint && npm run build`。
+- 验收闸门见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## lite/v0.1.0-beta.1（支撑正式版 v0.1.0）
 

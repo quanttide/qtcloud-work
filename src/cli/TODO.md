@@ -1,13 +1,13 @@
 # cli TODO（预发布版本规划）
 
-> **分工**：本文件规划 CLI 的**预发布版本**（alpha / beta 批次）与实现任务；正式版业务结果与准入见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)，全局预发布节奏见根 [TODO.md](../../TODO.md)。版本号为建议，正式 tag 与发布需用户发令。
+> **文件分工与固定规则**：本文件规划 CLI 的**预发布版本**（alpha / beta 批次）与实现任务；正式版规划见 [ROADMAP.md](ROADMAP.md) 与根 [ROADMAP.md](../../ROADMAP.md)；业务纪律、破坏性边界、验收闸门与授权边界见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 当前基线
 
 - 正式最新：`cli/v0.1.0`。
 - 预发布最新：`cli/v0.1.1-beta.2`（`Cargo.toml` 版本同名）；已接 provider `/chat*`、`/workspaces*`、产物与鉴权命令。
 - 本地工作流、工单、判据、材料与位置装载仍在本地文件驱动，不依赖服务。
-- 验收闸门：`cargo fmt --check`、`cargo clippy --all-targets --locked -- -D warnings`、`cargo test --locked`、`sh scripts/validate-usecases.sh`、`sh scripts/validate-line-count.sh`、`sh scripts/validate-changelog.sh`。
+- 验收闸门见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## cli/v0.1.1-beta.3（支撑正式版 v0.1.1）
 
