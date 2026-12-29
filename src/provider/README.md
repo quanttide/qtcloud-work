@@ -1,6 +1,6 @@
 # provider · 工作云服务端
 
-量潮办公云的服务端（Go），按《量潮知识工作规范》的领域模型提供工作区、表单与对话 API。当前实现工作区与产物读写、表单定义与表格记录管理（`/forms` 接口，公开填写接口尚未实现）、面向 qtcloud-provider 的 assistant 会话接口，以及与 qtcloud-provider 同款的 `/chat*` 对话接口（本服务自存对话与消息历史）；工作区对话能力包括组装工作区上下文、同步产物到 Agent 沙箱、调用 qtcloud-pi 并透传 SSE、列出并写回产物变更。数据落本地文件或 OSS，只依赖标准库与阿里云 OSS SDK。
+量潮办公云的服务端（Go），按《量潮知识工作规范》的领域模型提供工作区、表单与对话 API。当前实现工作区与产物读写、表单定义与表格记录管理、公开填写接口（`/forms` 与 `/public/forms/*`）、面向 qtcloud-provider 的 assistant 会话接口，以及与 qtcloud-provider 同款的 `/chat*` 对话接口（本服务自存对话与消息历史）；工作区对话能力包括组装工作区上下文、同步产物到 Agent 沙箱、调用 qtcloud-pi 并透传 SSE、列出并写回产物变更。数据落本地文件或 OSS，只依赖标准库与阿里云 OSS SDK。
 
 ## 运行
 
@@ -34,15 +34,15 @@ go run ./cmd/server
 | `QTCLOUD_WORK_OSS_ACCESS_KEY_ID` / `_SECRET` | 无 | oss 驱动凭据 |
 | `QTCLOUD_WORK_AUTH_JWKS_URL` | 无 | 身份云 JWKS 地址，用于验服务 JWT；与 `QTCLOUD_WORK_AUTH_PUBLIC_KEY` / `QTCLOUD_WORK_AUTH_PUBLIC_KEY_FILE`（静态 PEM）三选一 |
 | `QTCLOUD_WORK_AUTH_ISSUER` / `QTCLOUD_WORK_AUTH_AUDIENCE` / `QTCLOUD_WORK_AUTH_SCOPE` | `https://api.quanttide.com/qtcloud-auth` / `qtcloud-work` / `work:provider` | 服务令牌的 `iss` / `aud` / 必含 scope |
-| `QTCLOUD_WORK_TOKEN` | 无 | **已弃用**。过渡期静态令牌，调用方放在 `X-Qtcloud-Work-Token` 头；未配任何凭据时不挂载工作区、表单、assistant 与 chat 路由 |
+| `QTCLOUD_WORK_TOKEN` | 无 | **已弃用**。过渡期静态令牌，调用方放在 `X-Qtcloud-Work-Token` 头；未配任何凭据时不挂载工作区、表单、assistant 与 chat 管理路由（公开填写接口 `/public/forms/*` 仍挂载） |
 | `QTCLOUD_WORK_PUBLIC_BASE_URL` | `https://lite.work.cloud.quanttide.com` | 公开填写链接的基址；表单 `link` = `<基址>/form/<填写令牌>` |
-| `QTCLOUD_PI_BASE_URL` | 无 | qtcloud-pi 服务内网基址（FC 内网 HTTP 触发器）；为空时只挂载工作区与表单接口，assistant 与 chat 接口不启用 |
+| `QTCLOUD_PI_BASE_URL` | 无 | qtcloud-pi 服务内网基址（FC 内网 HTTP 触发器）；为空时只挂载工作区、表单与公开填写接口，assistant 与 chat 接口不启用 |
 | `QTCLOUD_PI_CREATE_TIMEOUT_SECONDS` | `180` | 创建 Agent 超时（秒） |
 | `QTCLOUD_PI_REQUEST_TIMEOUT_SECONDS` | `30` | 普通 Pi 请求超时（秒），SSE 消息不受此限制 |
 
 ## 接口
 
-`/healthz` 公开；其余接口须带 `Authorization: Bearer <qtcloud-auth 服务 JWT>`（scope `work:provider`，audience `qtcloud-work`）；过渡期仍接受 `X-Qtcloud-Work-Token`。凭据缺失或无效回 `401`，scope 不足回 `403`。
+`/healthz` 与 `/public/forms/*` 公开；其余接口须带 `Authorization: Bearer <qtcloud-auth 服务 JWT>`（scope `work:provider`，audience `qtcloud-work`）；过渡期仍接受 `X-Qtcloud-Work-Token`。管理接口凭据缺失或无效回 `401`，scope 不足回 `403`；公开填写接口不校验服务 JWT，以填写令牌作为访问凭据。请求体上限 1 MiB，公开附件上传上限 16 MiB。
 
 | 方法 | 路径 | 行为 |
 |:-----|:-----|:-----|
@@ -81,6 +81,9 @@ go run ./cmd/server
 | DELETE | `/forms/{formId}/table/records/{recordId}` | 删除记录（幂等，记录不存在也回 `204`）；同时删除记录引用的附件并重建元信息与索引；表单不存在回 `404 not_found` |
 | GET | `/forms/{formId}/table/export?format=csv\|jsonl` | 导出记录：`format` 默认 `csv`，按 `submittedAt` 正序；CSV 带 UTF-8 BOM，表头 `recordId`、`submittedAt` 与当前字段名称，多选用 `;`，附件输出原始文件名；JSONL 每行一条记录；无记录时 CSV 只表头、JSONL 空正文 |
 | GET | `/forms/{formId}/attachments/{attachmentId}` | 读取附件正文，`Content-Type` 取上传时的类型，`Content-Disposition` 携带原始文件名；附件不存在或不属于该表单回 `404 not_found` |
+| GET | `/public/forms/{token}` | 公开读取已发布或已关闭表单 `{status, title, description, fields}`；不校验服务 JWT；草稿令牌或无效令牌回 `404 not_found` |
+| POST | `/public/forms/{token}/attachments` | 公开上传附件（`multipart/form-data` 的 `fieldId` 与 `file`）；仅 `published` 表单可上传，单附件上限 16 MiB；返回 `201 {attachmentId, fieldId, name, size, contentType}`；已关闭回 `409 conflict` |
+| POST | `/public/forms/{token}/submissions` | 公开提交 `{data:{…}}`；按当前字段校验必填、类型、选项与 `YYYY-MM-DD` 日期，未知字段回 `409 conflict`，已关闭回 `409 conflict`；返回 `201 {recordId, submittedAt}` |
 
 表单字段、请求与响应细节见 [接口参考](../../docs/api-references/provider.md)。接口错误体统一为 `{"error":{"code":"…","message":"…"}}`：`400 invalid_request`、`401 unauthorized` / `token_expired`、`403 forbidden`、`404 not_found`、`409 conflict` / `etag_mismatch`、`413 payload_too_large`、`500 internal_error`（对话另有 `upstream_unavailable`）。
 
@@ -113,7 +116,7 @@ go run ./cmd/server
 ## 待补
 
 - 材料、工作流、工作任务等其余领域对象的端点尚未实现；
-- 表单表格相关：公开填写接口 `/public/forms/*`（含附件上传与公开提交，`provider/v0.1.2-beta.1`）尚未实现；MVP 不提供删除表单；
+- 表单表格相关：MVP 不提供删除表单；表格查询无独立索引服务，记录量增大后再接入；
 - `Idempotency-Key` 尚未实现；
 - 鉴权已接身份云服务 JWT（scope `work:provider`）；用户 JWT 与租户/角色仍未接，`/chat` 不按租户分目录；
 - `/chat` 写回产物暂不写 `artifact.put` / `artifact.delete` 审计（审计留 qtcloud provider）。

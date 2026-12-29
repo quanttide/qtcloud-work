@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.1.2-beta.1] - 2026-12-29
+
+### Added
+
+- 公开填写接口（不挂服务 JWT，以填写令牌为凭据；草稿令牌不可访问）：`GET /public/forms/{token}`、`POST /public/forms/{token}/attachments`、`POST /public/forms/{token}/submissions`；新增 `internal/public`
+- 公开读取只返回 `status`、`title`、`description` 与 `fields`；已关闭表单可读 `status=closed` 但不可上传或提交（`409 conflict`）
+- 公开提交按当前字段校验必填、类型、长度（文本 500 / 多行 5000 字符）、选项（单选与多选不重复）、日期 `YYYY-MM-DD`；未知字段回 `409 conflict`；附件引用约束复用 `table` 写入；请求体上限 1 MiB，附件上限 16 MiB（超限回 `413 payload_too_large`）
+- 集成测试（file 驱动）覆盖表单创建/发布/关闭、公开读取与上传提交、记录分页与删除级联、导出、管理接口 401/403 与公开接口免 JWT、未知字段/关闭状态/无效令牌/超限附件错误码
+
+### Changed
+
+- 公开填写路由挂在鉴权中间件之外，即使未配置服务凭据也会挂载；管理接口仍失败关闭
+- 表单包新增 `FindByToken`（按填写令牌查找已发布或已关闭表单，令牌用常量时间比较）
+
 ## [0.1.2-alpha.7] - 2026-12-29
 
 ### Added

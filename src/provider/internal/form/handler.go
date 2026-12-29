@@ -6,6 +6,7 @@ package form
 
 import (
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -183,7 +184,11 @@ func (h *Handler) save(sf *StoredForm) error {
 
 // allForms 读取 forms/ 下全部表单定义。
 func (h *Handler) allForms() ([]*StoredForm, error) {
-	keys, err := h.st.List("forms/")
+	return loadStoredForms(h.st)
+}
+
+func loadStoredForms(st store.Store) ([]*StoredForm, error) {
+	keys, err := st.List("forms/")
 	if err != nil {
 		return nil, err
 	}
@@ -193,7 +198,7 @@ func (h *Handler) allForms() ([]*StoredForm, error) {
 		if rest == key || strings.Contains(rest, "/") || !strings.HasSuffix(rest, ".json") {
 			continue
 		}
-		raw, err := h.st.GetObject(key)
+		raw, err := st.GetObject(key)
 		if err != nil {
 			return nil, err
 		}
@@ -207,6 +212,28 @@ func (h *Handler) allForms() ([]*StoredForm, error) {
 		out = append(out, &sf)
 	}
 	return out, nil
+}
+
+// FindByToken 按填写令牌查找已发布或已关闭的表单；令牌不存在、为空或对应
+// 草稿表单时回 store.ErrNotFound。
+func FindByToken(st store.Store, token string) (*StoredForm, error) {
+	token = strings.TrimSpace(token)
+	if token == "" {
+		return nil, store.ErrNotFound
+	}
+	forms, err := loadStoredForms(st)
+	if err != nil {
+		return nil, err
+	}
+	for _, sf := range forms {
+		if sf.Status == StatusDraft || sf.Token == "" {
+			continue
+		}
+		if subtle.ConstantTimeCompare([]byte(sf.Token), []byte(token)) == 1 {
+			return sf, nil
+		}
+	}
+	return nil, store.ErrNotFound
 }
 
 type createRequest struct {

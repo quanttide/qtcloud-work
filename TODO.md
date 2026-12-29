@@ -6,11 +6,11 @@
 
 | 端 | 当前版本与最近 tag | 已有技术能力 |
 | :-- | :-- | :-- |
-| provider | `CHANGELOG.md` 与 tag 为 `provider/v0.1.2-alpha.7`（正式最新 `provider/v0.1.0`；`v0.1.1` 仅历史 alpha、未发正式版，正式序列由 `v0.1.2` 接续） | 工作区与产物接口、file/oss 双存储驱动、assistant 会话、`/chat*` 与 SSE、服务 JWT 鉴权（scope `work:provider`）；表单定义 `/forms*`、表格元信息与记录、导出与附件下载 |
+| provider | `CHANGELOG.md` 与 tag 为 `provider/v0.1.2-beta.1`（正式最新 `provider/v0.1.0`；`v0.1.1` 仅历史 alpha、未发正式版，正式序列由 `v0.1.2` 接续） | 工作区与产物接口、file/oss 双存储驱动、assistant 会话、`/chat*` 与 SSE、服务 JWT 鉴权（scope `work:provider`）；表单定义 `/forms*`、表格元信息与记录、导出、附件与公开填写 `/public/forms/*` |
 | cli | `Cargo.toml` = `0.1.1-beta.2`；tag `cli/v0.1.1-beta.2`（正式最新 `cli/v0.1.0`） | 本地 YAML/Markdown 工作流与工单；远端 health/auth/workspace/category/chat/message/change/artifact；资源 + 动作命令面 |
 | lite | `package.json` = `0.1.0-alpha.2`；tag `lite/v0.1.0-alpha.2`（无正式 tag） | 助理、空间、我的三个一级；对话与 SSE、工作区上下文、成果写回、空间浏览与阅读、服务连接设置 |
 | studio | `pubspec.yaml` = `0.1.0`；无 tag；`CHANGELOG.md` 为 Unreleased | Flutter Web 工作台；任务、流程、设置三屏；与 CLI 对表的本地实现；`doc/` 原型文档 |
-| 根 | 无正式 tag | 表单与表格产品与接口文档；`provider/v0.1.2-alpha.7` 已发布表单定义、表格记录、导出与附件下载，公开填写尚未实现；`tests/e2e` 现有对话工作区计数用例 |
+| 根 | 无正式 tag | 表单与表格产品与接口文档；`provider/v0.1.2-beta.1` 已发布表单定义、表格记录、导出、附件与公开填写；`tests/e2e` 现有对话工作区计数用例，表单端到端用例待补 |
 
 产品与接口规格：表单与表格文档见 [表单介绍](docs/intro/form.md)、[表格介绍](docs/intro/table.md)、[form 开发指南](docs/dev-guide/form.md)、[table 开发指南](docs/dev-guide/table.md)、[provider 接口参考](docs/api-references/provider.md)。
 
@@ -55,7 +55,7 @@ CLI(Rust, 工作流/工单 + provider 管理入口) ──┘                   
 
 ## 3. 预发布批次：基础工作台与表单表格 MVP（支撑根正式版 `v0.1.0`）
 
-- [ ] provider：按 [src/provider/TODO.md](src/provider/TODO.md) 的 `provider/v0.1.2-alpha.6`、`provider/v0.1.2-alpha.7` 与 `provider/v0.1.2-beta.1` 批次推进（现有接口收口 + 表单与字段 + 表格记录附件导出 + 公开填写集成冻结）。
+- [x] provider：按 [src/provider/TODO.md](src/provider/TODO.md) 的 `provider/v0.1.2-alpha.6`、`provider/v0.1.2-alpha.7` 与 `provider/v0.1.2-beta.1` 批次推进（现有接口收口 + 表单与字段 + 表格记录附件导出 + 公开填写集成冻结）。
 - [ ] cli：按 [src/cli/TODO.md](src/cli/TODO.md) 的 `cli/v0.1.1-beta.3`、`cli/v0.1.1-beta.4` 与 `cli/v0.1.1-beta.5` 批次推进（基础收口 + 表单与记录资源命令 + 远端装载与契约冻结）。
 - [ ] lite：按 [src/lite/TODO.md](src/lite/TODO.md) 的 `lite/v0.1.0-alpha.3`、`lite/v0.1.0-alpha.4` 与 `lite/v0.1.0-beta.1` 批次推进（公开填写页 + 附件错误态 + 基础与公开填写收口）。
 - [ ] studio：按 [src/studio/TODO.md](src/studio/TODO.md) 的 `studio/v0.1.0-alpha.1`、`studio/v0.1.0-alpha.2` 与 `studio/v0.1.0-beta.1` 批次推进（工程收口 + 表单编辑 + 表格删除导出与发布线）。

@@ -13,8 +13,9 @@
 //
 // 工作区、表单、assistant 与 chat 接口须带 Authorization: Bearer <qtcloud-auth 服务 JWT>，
 // 校验配置见 internal/auth（QTCLOUD_WORK_AUTH_*）；QTCLOUD_WORK_TOKEN 是过渡期的静态令牌。
-// 两套凭据都未配置时不挂载这些路由（失败关闭）。assistant 与 chat 接口需要 QTCLOUD_PI_BASE_URL
-// 指向 qtcloud-pi，未配置时只挂载工作区接口。
+// 两套凭据都未配置时不挂载管理路由（失败关闭）；公开填写接口 /public/forms/*
+// 挂鉴权中间件之外，以填写令牌作为访问凭据，始终挂载。assistant 与 chat 接口需要
+// QTCLOUD_PI_BASE_URL 指向 qtcloud-pi，未配置时只挂载工作区、表单与公开填写接口。
 package main
 
 import (
@@ -29,6 +30,7 @@ import (
 	"github.com/quanttide/qtcloud-work-provider/internal/auth"
 	"github.com/quanttide/qtcloud-work-provider/internal/form"
 	"github.com/quanttide/qtcloud-work-provider/internal/pi"
+	"github.com/quanttide/qtcloud-work-provider/internal/public"
 	"github.com/quanttide/qtcloud-work-provider/internal/store"
 	"github.com/quanttide/qtcloud-work-provider/internal/table"
 	"github.com/quanttide/qtcloud-work-provider/internal/workspace"
@@ -89,11 +91,12 @@ func main() {
 	if err != nil {
 		log.Fatalf("auth: %v", err)
 	}
+	tableHandler := table.NewHandler(st, authn)
+	public.NewHandler(st, tableHandler).Register(mux)
 	if authn != nil {
 		workspace.NewHandler(st, authn).Register(mux)
 		formsMux := http.NewServeMux()
 		formHandler := form.NewHandler(st, authn, env("QTCLOUD_WORK_PUBLIC_BASE_URL", form.DefaultPublicBaseURL))
-		tableHandler := table.NewHandler(st, authn)
 		formHandler.SetMetaSyncer(func(formID string, fields []form.Field, now string) error {
 			return tableHandler.SyncMeta(formID, fields, now)
 		})
@@ -114,7 +117,7 @@ func main() {
 			log.Printf("qtcloud-work-provider: QTCLOUD_PI_BASE_URL 未配置，assistant 与 chat 接口未启用")
 		}
 	} else {
-		log.Printf("qtcloud-work-provider: 未配置 QTCLOUD_WORK_AUTH_* 或 QTCLOUD_WORK_TOKEN，工作区、表单、assistant 与 chat 接口未启用")
+		log.Printf("qtcloud-work-provider: 未配置 QTCLOUD_WORK_AUTH_* 或 QTCLOUD_WORK_TOKEN，工作区、表单、assistant 与 chat 管理接口未启用；公开填写接口已挂载")
 	}
 
 	log.Printf("qtcloud-work-provider starting on %s (store driver=%s path=%s)", addr, driver, path)

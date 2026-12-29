@@ -5,8 +5,8 @@
 ## 当前基线
 
 - 正式最新：`provider/v0.1.0`。
-- 预发布最新：`provider/v0.1.2-alpha.7`（表格、记录、附件与导出）；tag `provider/v0.1.2-alpha.7`，代码与 [CHANGELOG.md](CHANGELOG.md) 一致。
-- 下一预发布号：`provider/v0.1.2-beta.1`（公开填写、集成与契约冻结）→ 正式 `provider/v0.1.2`（待用户发令）。`provider/v0.1.2` 正式版尚未切出，新能力续 `v0.1.2` 的 alpha/beta 序列，不另起 `v0.1.3`；`provider/v0.1.1` 仅历史 alpha，未切正式版，不补发。
+- 预发布最新：`provider/v0.1.2-beta.1`（公开填写、集成与契约冻结）；tag `provider/v0.1.2-beta.1`，代码与 [CHANGELOG.md](CHANGELOG.md) 一致。
+- 下一阶段：`provider/v0.1.2` 已到 `beta.1`，契约冻结，后续只修缺陷；正式 `provider/v0.1.2`（正式版本字段、正式 tag、镜像、terraform apply 与线上回读由用户发令）。`provider/v0.1.2` 正式版尚未切出，不另起 `v0.1.3`；`provider/v0.1.1` 仅历史 alpha，未切正式版，不补发。
 - 存储：file/oss 双驱动；`forms/`、`tables/`、`attachments/`、`workspaces/`、`workspaces/<工作区>/categories/<类别>/artifacts/`、`chat/`、`assistant/sessions/`。
 - 验收闸门见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
@@ -30,17 +30,17 @@
 - [x] 附件与记录约束：附件上传后未绑定，首次提交引用后绑定；附件不存在、不属于本表单或字段回 `400 invalid_request`；已绑定其他记录回 `409 conflict`；删除记录删除其引用附件。
 - [x] 测试：记录列表排序/分页、删除幂等与附件级联、导出顺序与表头、索引/元信息重建与并发提交恢复；`gofmt`、`go vet`、`go test` 通过。
 
-## provider/v0.1.2-beta.1（公开填写、集成与契约冻结）
+## provider/v0.1.2-beta.1（公开填写、集成与契约冻结，已发布）
 
-- [ ] 公开路由挂在鉴权中间件之外：`GET /public/forms/{token}`、`POST /public/forms/{token}/attachments`、`POST /public/forms/{token}/submissions`；不要求服务 JWT，不返回管理字段。
-- [ ] 公开提交校验当前字段：必填、类型、选项、日期格式、未知字段（`409` 提示字段已变化）、已关闭表单（`409`）、无效令牌（`404`）；每次成功提交生成新记录；请求体上限 1 MiB、附件上限 16 MiB。
-- [ ] 公开检查：草稿令牌不可访问、已关闭表单可读 `closed` 但不可提交；`GET /public/forms/{token}` 只返回 `status/title/description/fields`；服务令牌与填写令牌不进日志与错误消息。
-- [ ] handler/integration 测试（file 驱动）：表单 CRUD 与发布/关闭；公开读取与提交；记录列表排序、分页、删除幂等与附件级联；导出顺序与表头；鉴权 401/403 与公开接口不需要 JWT；未知字段/关闭状态/无效令牌/超限附件错误码。
-- [ ] 文档同步：更新 `README.md` 接口表、数据布局、环境变量与限制；更新 `CHANGELOG.md`（`0.1.2-alpha/beta`）；核对 [provider 接口参考](../../docs/api-references/provider.md)、[form 开发指南](../../docs/dev-guide/form.md)、[table 开发指南](../../docs/dev-guide/table.md) 与实现一致。
-- [ ] 契约冻结：`/workspaces*`、`/assistant/*`、`/chat*` 与新增 `/forms*`、`/public/forms/*`、`/forms/{formId}/table*` 的路径、请求体、响应与错误码固化；只修缺陷；整理正式 `v0.1.2` 候选证据，正式 tag、镜像、terraform apply 与线上回读由用户发令。
+- [x] 公开路由挂在鉴权中间件之外：`GET /public/forms/{token}`、`POST /public/forms/{token}/attachments`、`POST /public/forms/{token}/submissions`；不要求服务 JWT，不返回管理字段。
+- [x] 公开提交校验当前字段：必填、类型、选项、日期格式、未知字段（`409` 提示字段已变化）、已关闭表单（`409`）、无效令牌（`404`）；每次成功提交生成新记录；请求体上限 1 MiB、附件上限 16 MiB。
+- [x] 公开检查：草稿令牌不可访问、已关闭表单可读 `closed` 但不可提交；`GET /public/forms/{token}` 只返回 `status/title/description/fields`；服务令牌与填写令牌不进日志与错误消息。
+- [x] handler/integration 测试（file 驱动）：表单 CRUD 与发布/关闭；公开读取与提交；记录列表排序、分页、删除幂等与附件级联；导出顺序与表头；鉴权 401/403 与公开接口不需要 JWT；未知字段/关闭状态/无效令牌/超限附件错误码。
+- [x] 文档同步：更新 `README.md` 接口表、数据布局、环境变量与限制；更新 `CHANGELOG.md`（`0.1.2-alpha/beta`）；核对 [provider 接口参考](../../docs/api-references/provider.md)、[form 开发指南](../../docs/dev-guide/form.md)、[table 开发指南](../../docs/dev-guide/table.md) 与实现一致。
+- [x] 契约冻结：`/workspaces*`、`/assistant/*`、`/chat*` 与新增 `/forms*`、`/public/forms/*`、`/forms/{formId}/table*` 的路径、请求体、响应与错误码固化；只修缺陷；正式 `v0.1.2` 候选取证已备，正式 tag、镜像、terraform apply 与线上回读由用户发令。
 
 ## 预发布节奏
 
 - `provider/v0.1.2-alpha.6`（已发布）：现有 alpha.5 接口与文档核对，加表单与字段领域、存储、管理端点。
 - `provider/v0.1.2-alpha.7`（已发布）：表格、记录、附件与导出。
-- `provider/v0.1.2-beta.1`：公开填写接口、完整集成测试、文档与契约冻结，支撑正式 `v0.1.2`。
+- `provider/v0.1.2-beta.1`（已发布）：公开填写接口、完整集成测试、文档与契约冻结，支撑正式 `v0.1.2`。
