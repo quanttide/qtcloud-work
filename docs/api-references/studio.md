@@ -2,7 +2,7 @@
 
 办公云 Studio 中与表单、表格相关的页面描述：表单列表、表单编辑、字段编辑、预览、发布与关闭、表格结果、记录详情与导出。任务、流程、设置三屏与 `src/studio/doc/` 保持一致，不在本页展开。
 
-产品定位见[表单介绍](../intro/form.md)，操作步骤见[用户指南](../user-guide/form.md)，字段与接口见 [provider 接口参考](provider.md)，实现约定见[开发指南](../dev-guide/form.md)。
+产品定位见[表单介绍](../intro/form.md)与[表格介绍](../intro/table.md)，操作步骤见[用户指南](../user-guide/form.md)与[表格用户指南](../user-guide/table.md)，字段与接口见 [provider 接口参考](provider.md)，实现约定见[form 开发指南](../dev-guide/form.md)与[table 开发指南](../dev-guide/table.md)。
 
 ## 入口
 

@@ -1,6 +1,6 @@
 # provider
 
-表单与表格相关的 Provider 接口参考。对象模型、存储方案与实现约定见[开发指南·form](../dev-guide/form.md)，操作步骤见[用户指南](../user-guide/form.md)。工作区与对话接口沿用 provider 现有约定，不在本页重复。
+表单与表格相关的 Provider 接口参考。对象模型、存储方案与实现约定见[form 开发指南](../dev-guide/form.md)与[table 开发指南](../dev-guide/table.md)，操作步骤见[用户指南](../user-guide/form.md)与[表格用户指南](../user-guide/table.md)。工作区与对话接口沿用 provider 现有约定，不在本页重复。
 
 ## 约定
 
